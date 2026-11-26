@@ -19,14 +19,33 @@ class AuthApiDataSource implements AuthDataSource {
 
   final ApiClient _apiClient;
   final AuthSessionStore? sessionStore;
+  int _generation = 0;
+  Future<void> _storageTail = Future<void>.value();
+
+  Future<T> _storage<T>(Future<T> Function() operation) {
+    final result = _storageTail.then((_) => operation());
+    _storageTail = result.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    return result;
+  }
+
+  bool _current(int generation) => generation == _generation;
+
+  Future<void> _clearStorage(int generation) => _storage(() async {
+    if (_current(generation)) await sessionStore?.clear();
+  });
 
   @override
   Future<UserModel?> restoreSession() async {
+    final generation = _generation;
     final store = sessionStore;
     if (store == null) return null;
     try {
       final token = await store.readAccessToken();
       final refreshToken = await store.readRefreshToken();
+      if (!_current(generation)) return null;
       if ((token == null || token.isEmpty) &&
           (refreshToken == null || refreshToken.isEmpty)) {
         return null;
@@ -36,10 +55,13 @@ class AuthApiDataSource implements AuthDataSource {
         return null;
       }
       final response = await _apiClient.get('/auth/profile');
+      if (!_current(generation)) return null;
       return UserModel.fromApiMap(response);
-    } catch (_) {
-      _apiClient.accessToken = null;
-      await store.clear();
+    } catch (error) {
+      if (error is ApiException &&
+          (error.statusCode == 401 || error.statusCode == 403)) {
+        await _expireSession(generation);
+      }
       return null;
     }
   }
@@ -137,8 +159,18 @@ class AuthApiDataSource implements AuthDataSource {
     String path,
     Map<String, Object?> body,
   ) async {
+    final generation = ++_generation;
+    _apiClient.invalidateSession();
     try {
-      final response = await _apiClient.post(path, body: body);
+      await _clearStorage(generation);
+      final response = await _apiClient.post(
+        path,
+        body: body,
+        retryOnUnauthorized: false,
+      );
+      if (!_current(generation)) {
+        throw const AuthenticationException('Phiên đăng nhập đã thay đổi.');
+      }
       final token = response['accessToken'];
       final refreshToken = response['refreshToken'];
       final user = response['user'];
@@ -147,12 +179,21 @@ class AuthApiDataSource implements AuthDataSource {
       }
       _apiClient.accessToken = token;
       if (refreshToken is String && refreshToken.isNotEmpty) {
-        await sessionStore?.saveSession(
-          accessToken: token,
-          refreshToken: refreshToken,
-        );
+        await _storage(() async {
+          if (_current(generation)) {
+            await sessionStore?.saveSession(
+              accessToken: token,
+              refreshToken: refreshToken,
+            );
+          }
+        });
       } else {
-        await sessionStore?.saveAccessToken(token);
+        await _storage(() async {
+          if (_current(generation)) await sessionStore?.saveAccessToken(token);
+        });
+      }
+      if (!_current(generation)) {
+        throw const AuthenticationException('Phiên đăng nhập đã thay đổi.');
       }
       return UserModel.fromApiMap(user);
     } on ApiException catch (error) {
@@ -193,6 +234,7 @@ class AuthApiDataSource implements AuthDataSource {
     required String currentPassword,
     required String newPassword,
   }) async {
+    final generation = _generation;
     try {
       final response = await _apiClient.post(
         '/auth/change-password',
@@ -201,7 +243,11 @@ class AuthApiDataSource implements AuthDataSource {
           'newPassword': newPassword,
         },
       );
-      await _saveTokens(response);
+      if (!await _saveTokens(response, generation)) {
+        throw const AuthenticationException(
+          'Phản hồi đổi mật khẩu không hợp lệ.',
+        );
+      }
     } on ApiException catch (error) {
       throw AuthenticationException(error.message);
     }
@@ -209,43 +255,81 @@ class AuthApiDataSource implements AuthDataSource {
 
   @override
   void logout() {
+    _generation++;
+    _apiClient.invalidateSession();
     unawaited(_revokeAndClear());
   }
 
   Future<bool> _refreshAccessToken() async {
+    final generation = _generation;
     final store = sessionStore;
     if (store == null) return false;
-    final token = await store.readRefreshToken();
-    if (token == null || token.isEmpty) return false;
+    final token = await _storage(store.readRefreshToken);
+    if (!_current(generation)) return false;
+    if (token == null || token.isEmpty) {
+      await _expireSession(generation);
+      return false;
+    }
     try {
       final response = await _apiClient.post(
         '/auth/refresh',
         body: <String, Object?>{'refreshToken': token},
         retryOnUnauthorized: false,
       );
-      return await _saveTokens(response);
-    } catch (_) {
-      _apiClient.accessToken = null;
-      await store.clear();
-      return false;
+      if (await _saveTokens(response, generation)) return true;
+      if (!_current(generation)) return false;
+      throw const ApiException(
+        'Máy chủ trả về phiên không hợp lệ.',
+        statusCode: 502,
+      );
+    } on ApiException catch (error) {
+      if (error.statusCode == 401 || error.statusCode == 403) {
+        await _expireSession(generation);
+        return false;
+      }
+      rethrow;
     }
   }
 
-  Future<bool> _saveTokens(Map<String, dynamic> response) async {
+  Future<void> _expireSession(int generation) async {
+    if (!_current(generation)) return;
+    _apiClient.invalidateSession();
+    await _clearStorage(generation);
+    if (_current(generation)) _apiClient.onSessionExpired?.call();
+  }
+
+  Future<bool> _saveTokens(
+    Map<String, dynamic> response,
+    int generation,
+  ) async {
+    if (!_current(generation)) return false;
     final accessToken = response['accessToken'];
     final refreshToken = response['refreshToken'];
     if (accessToken is! String || refreshToken is! String) return false;
     _apiClient.accessToken = accessToken;
-    await sessionStore?.saveSession(
-      accessToken: accessToken,
-      refreshToken: refreshToken,
-    );
-    return true;
+    await _storage(() async {
+      if (_current(generation)) {
+        await sessionStore?.saveSession(
+          accessToken: accessToken,
+          refreshToken: refreshToken,
+        );
+      }
+    });
+    return _current(generation);
   }
 
   Future<void> _revokeAndClear() async {
     final store = sessionStore;
-    final refreshToken = await store?.readRefreshToken();
+    String? refreshToken;
+    try {
+      refreshToken = await _storage(() async {
+        final previous = await store?.readRefreshToken();
+        await store?.clear();
+        return previous;
+      });
+    } catch (_) {
+      return;
+    }
     if (refreshToken != null && refreshToken.isNotEmpty) {
       try {
         await _apiClient.post(
@@ -257,7 +341,5 @@ class AuthApiDataSource implements AuthDataSource {
         // Phiên cục bộ vẫn phải được xóa nếu máy chủ tạm thời không truy cập được.
       }
     }
-    _apiClient.accessToken = null;
-    await store?.clear();
   }
 }

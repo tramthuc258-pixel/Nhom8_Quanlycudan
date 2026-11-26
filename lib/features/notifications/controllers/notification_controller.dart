@@ -1,9 +1,9 @@
-import 'package:flutter/foundation.dart';
+import 'package:homie/core/controllers/feature_controller.dart';
 
 import 'package:homie/features/notifications/models/app_notification.dart';
 import 'package:homie/features/notifications/services/notification_repository.dart';
 
-class NotificationController extends ChangeNotifier {
+class NotificationController extends FeatureController {
   NotificationController({required this.repository});
   final NotificationRepository repository;
   bool _isLoading = false;

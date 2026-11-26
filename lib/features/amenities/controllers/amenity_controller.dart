@@ -1,10 +1,10 @@
-import 'package:flutter/foundation.dart';
+import 'package:homie/core/controllers/feature_controller.dart';
 
 import 'package:homie/features/amenities/models/amenity.dart';
 import 'package:homie/features/amenities/models/amenity_booking.dart';
 import 'package:homie/features/amenities/services/amenity_repository.dart';
 
-class AmenityController extends ChangeNotifier {
+class AmenityController extends FeatureController {
   AmenityController({required this.repository});
 
   final AmenityRepository repository;

@@ -1,0 +1,990 @@
+[
+  {
+    "name": "BlockAmenitySlotDto",
+    "fields": [
+      {
+        "name": "amenityId",
+        "optional": false
+      },
+      {
+        "name": "startAt",
+        "optional": false
+      },
+      {
+        "name": "endAt",
+        "optional": false
+      },
+      {
+        "name": "note",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "CreateAmenityBookingDto",
+    "fields": [
+      {
+        "name": "amenityId",
+        "optional": false
+      },
+      {
+        "name": "apartmentId",
+        "optional": false
+      },
+      {
+        "name": "startAt",
+        "optional": false
+      },
+      {
+        "name": "attendeeCount",
+        "optional": false
+      },
+      {
+        "name": "note",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "ReviewAmenityBookingDto",
+    "fields": [
+      {
+        "name": "approved",
+        "optional": false
+      },
+      {
+        "name": "note",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "CreateAnnouncementDto",
+    "fields": [
+      {
+        "name": "buildingId",
+        "optional": true
+      },
+      {
+        "name": "title",
+        "optional": false
+      },
+      {
+        "name": "content",
+        "optional": false
+      },
+      {
+        "name": "category",
+        "optional": false
+      },
+      {
+        "name": "priority",
+        "optional": false
+      },
+      {
+        "name": "audience",
+        "optional": false
+      },
+      {
+        "name": "publishedAt",
+        "optional": false
+      },
+      {
+        "name": "expiresAt",
+        "optional": true
+      },
+      {
+        "name": "isPinned",
+        "optional": false
+      },
+      {
+        "name": "isPublished",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "MarkAnnouncementsReadDto",
+    "fields": [
+      {
+        "name": "announcementIds",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "AuditActorDto",
+    "fields": [
+      {
+        "name": "id",
+        "optional": false
+      },
+      {
+        "name": "fullName",
+        "optional": false
+      },
+      {
+        "name": "email",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "AuditEventDto",
+    "fields": [
+      {
+        "name": "eventId",
+        "optional": false
+      },
+      {
+        "name": "producer",
+        "optional": false
+      },
+      {
+        "name": "actor",
+        "optional": false
+      },
+      {
+        "name": "action",
+        "optional": false
+      },
+      {
+        "name": "resource",
+        "optional": false
+      },
+      {
+        "name": "targetId",
+        "optional": true
+      },
+      {
+        "name": "path",
+        "optional": false
+      },
+      {
+        "name": "statusCode",
+        "optional": false
+      },
+      {
+        "name": "metadata",
+        "optional": true
+      },
+      {
+        "name": "ipAddress",
+        "optional": true
+      },
+      {
+        "name": "createdAt",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "FindAuditLogsDto",
+    "fields": [
+      {
+        "name": "actorId",
+        "optional": true
+      },
+      {
+        "name": "action",
+        "optional": true
+      },
+      {
+        "name": "resource",
+        "optional": true
+      },
+      {
+        "name": "from",
+        "optional": true
+      },
+      {
+        "name": "to",
+        "optional": true
+      },
+      {
+        "name": "limit",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "ChangePasswordDto",
+    "fields": [
+      {
+        "name": "currentPassword",
+        "optional": false
+      },
+      {
+        "name": "newPassword",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "ForgotPasswordDto",
+    "fields": [
+      {
+        "name": "email",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "LoginDto",
+    "fields": [
+      {
+        "name": "email",
+        "optional": false
+      },
+      {
+        "name": "password",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "RefreshTokenDto",
+    "fields": [
+      {
+        "name": "refreshToken",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "RegisterDto",
+    "fields": [
+      {
+        "name": "email",
+        "optional": false
+      },
+      {
+        "name": "password",
+        "optional": false
+      },
+      {
+        "name": "fullName",
+        "optional": false
+      },
+      {
+        "name": "phone",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "ResetPasswordDto",
+    "fields": [
+      {
+        "name": "email",
+        "optional": false
+      },
+      {
+        "name": "code",
+        "optional": false
+      },
+      {
+        "name": "newPassword",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "CreateStaffAccountDto",
+    "fields": [
+      {
+        "name": "fullName",
+        "optional": false
+      },
+      {
+        "name": "email",
+        "optional": false
+      },
+      {
+        "name": "role",
+        "optional": false
+      },
+      {
+        "name": "buildingIds",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "UpdateStaffAccountDto",
+    "fields": [
+      {
+        "name": "fullName",
+        "optional": true
+      },
+      {
+        "name": "role",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "UpdateStaffStatusDto",
+    "fields": [
+      {
+        "name": "status",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "UpdateProfileDto",
+    "fields": [
+      {
+        "name": "fullName",
+        "optional": false
+      },
+      {
+        "name": "phoneNumber",
+        "optional": true
+      },
+      {
+        "name": "dateOfBirth",
+        "optional": true
+      },
+      {
+        "name": "contactAddress",
+        "optional": true
+      },
+      {
+        "name": "avatarUrl",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "VerifyRegistrationDto",
+    "fields": [
+      {
+        "name": "email",
+        "optional": false
+      },
+      {
+        "name": "code",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "CreateInvoiceItemDto",
+    "fields": [
+      {
+        "name": "feeTypeId",
+        "optional": true
+      },
+      {
+        "name": "name",
+        "optional": false
+      },
+      {
+        "name": "quantity",
+        "optional": false
+      },
+      {
+        "name": "unitPrice",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "CreateInvoiceDto",
+    "fields": [
+      {
+        "name": "apartmentId",
+        "optional": false
+      },
+      {
+        "name": "payerResidentId",
+        "optional": false
+      },
+      {
+        "name": "billingMonth",
+        "optional": false
+      },
+      {
+        "name": "dueDate",
+        "optional": false
+      },
+      {
+        "name": "publish",
+        "optional": false
+      },
+      {
+        "name": "items",
+        "optional": false
+      },
+      {
+        "name": "serviceRequestIds",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "RejectPaymentDto",
+    "fields": [
+      {
+        "name": "note",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "SubmitPaymentDto",
+    "fields": [
+      {
+        "name": "proofUrl",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "CompleteApplicationDto",
+    "fields": [
+      {
+        "name": "contractNumber",
+        "optional": false
+      },
+      {
+        "name": "contractSignedAt",
+        "optional": false
+      },
+      {
+        "name": "effectiveDate",
+        "optional": false
+      },
+      {
+        "name": "note",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "CreateApplicationDto",
+    "fields": [
+      {
+        "name": "listingId",
+        "optional": false
+      },
+      {
+        "name": "phone",
+        "optional": false
+      },
+      {
+        "name": "preferredStartDate",
+        "optional": false
+      },
+      {
+        "name": "preferredEndDate",
+        "optional": true
+      },
+      {
+        "name": "note",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "CreateHousingInquiryDto",
+    "fields": [
+      {
+        "name": "listingId",
+        "optional": false
+      },
+      {
+        "name": "fullName",
+        "optional": false
+      },
+      {
+        "name": "phone",
+        "optional": false
+      },
+      {
+        "name": "email",
+        "optional": true
+      },
+      {
+        "name": "message",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "CreateListingDto",
+    "fields": [
+      {
+        "name": "apartmentId",
+        "optional": false
+      },
+      {
+        "name": "title",
+        "optional": false
+      },
+      {
+        "name": "description",
+        "optional": false
+      },
+      {
+        "name": "transactionType",
+        "optional": false
+      },
+      {
+        "name": "price",
+        "optional": false
+      },
+      {
+        "name": "deposit",
+        "optional": false
+      },
+      {
+        "name": "availableFrom",
+        "optional": false
+      },
+      {
+        "name": "imageUrls",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "ReviewDto",
+    "fields": [
+      {
+        "name": "reason",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "UpdateHousingInquiryDto",
+    "fields": [
+      {
+        "name": "status",
+        "optional": false
+      },
+      {
+        "name": "staffNote",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "CreateMaintenanceDto",
+    "fields": [
+      {
+        "name": "apartmentId",
+        "optional": false
+      },
+      {
+        "name": "title",
+        "optional": false
+      },
+      {
+        "name": "description",
+        "optional": false
+      },
+      {
+        "name": "location",
+        "optional": false
+      },
+      {
+        "name": "category",
+        "optional": false
+      },
+      {
+        "name": "priority",
+        "optional": false
+      },
+      {
+        "name": "imageUrls",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "AssignMaintenanceDto",
+    "fields": [
+      {
+        "name": "assigneeId",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "NoteDto",
+    "fields": [
+      {
+        "name": "note",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "UpdateMaintenanceStatusDto",
+    "fields": [
+      {
+        "name": "status",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "RespondMaintenanceDto",
+    "fields": [
+      {
+        "name": "decision",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "DeviceTokenDto",
+    "fields": [
+      {
+        "name": "firebaseToken",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "SaveDeviceDto",
+    "fields": [
+      {
+        "name": "platform",
+        "optional": false
+      },
+      {
+        "name": "deviceName",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "SaveStaffBuildingAssignmentDto",
+    "fields": [
+      {
+        "name": "userId",
+        "optional": false
+      },
+      {
+        "name": "buildingId",
+        "optional": false
+      },
+      {
+        "name": "startDate",
+        "optional": true
+      },
+      {
+        "name": "endDate",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "CreateHouseholdMemberDto",
+    "fields": [
+      {
+        "name": "apartmentId",
+        "optional": false
+      },
+      {
+        "name": "fullName",
+        "optional": false
+      },
+      {
+        "name": "dateOfBirth",
+        "optional": true
+      },
+      {
+        "name": "phone",
+        "optional": true
+      },
+      {
+        "name": "relationship",
+        "optional": false
+      },
+      {
+        "name": "startDate",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "CreateMembershipDto",
+    "fields": [
+      {
+        "name": "residentId",
+        "optional": true
+      },
+      {
+        "name": "apartmentId",
+        "optional": false
+      },
+      {
+        "name": "fullName",
+        "optional": false
+      },
+      {
+        "name": "phone",
+        "optional": false
+      },
+      {
+        "name": "email",
+        "optional": false
+      },
+      {
+        "name": "type",
+        "optional": false
+      },
+      {
+        "name": "startDate",
+        "optional": false
+      },
+      {
+        "name": "endDate",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "CreateResidenceVerificationDto",
+    "fields": [
+      {
+        "name": "apartmentId",
+        "optional": false
+      },
+      {
+        "name": "type",
+        "optional": false
+      },
+      {
+        "name": "startDate",
+        "optional": false
+      },
+      {
+        "name": "contactPhone",
+        "optional": false
+      },
+      {
+        "name": "note",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "ReviewResidenceVerificationDto",
+    "fields": [
+      {
+        "name": "verificationBasis",
+        "optional": true
+      },
+      {
+        "name": "reviewNote",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "SaveApartmentDto",
+    "fields": [
+      {
+        "name": "code",
+        "optional": false
+      },
+      {
+        "name": "buildingName",
+        "optional": false
+      },
+      {
+        "name": "floor",
+        "optional": false
+      },
+      {
+        "name": "area",
+        "optional": false
+      },
+      {
+        "name": "bedrooms",
+        "optional": false
+      },
+      {
+        "name": "status",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "UpdateApartmentStatusDto",
+    "fields": [
+      {
+        "name": "status",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "AssignServiceRequestDto",
+    "fields": [
+      {
+        "name": "assigneeId",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "CreateServiceRequestDto",
+    "fields": [
+      {
+        "name": "serviceId",
+        "optional": false
+      },
+      {
+        "name": "apartmentId",
+        "optional": false
+      },
+      {
+        "name": "quantity",
+        "optional": false
+      },
+      {
+        "name": "scheduledAt",
+        "optional": false
+      },
+      {
+        "name": "note",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "RespondServiceResultDto",
+    "fields": [
+      {
+        "name": "decision",
+        "optional": false
+      },
+      {
+        "name": "note",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "UpdateServiceRequestStatusDto",
+    "fields": [
+      {
+        "name": "status",
+        "optional": false
+      },
+      {
+        "name": "note",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "AssignSecurityIncidentDto",
+    "fields": [
+      {
+        "name": "assigneeId",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "CreateSecurityIncidentDto",
+    "fields": [
+      {
+        "name": "apartmentId",
+        "optional": false
+      },
+      {
+        "name": "type",
+        "optional": false
+      },
+      {
+        "name": "title",
+        "optional": false
+      },
+      {
+        "name": "description",
+        "optional": false
+      },
+      {
+        "name": "location",
+        "optional": true
+      },
+      {
+        "name": "occurredAt",
+        "optional": false
+      }
+    ]
+  },
+  {
+    "name": "CreateTemporaryStayDto",
+    "fields": [
+      {
+        "name": "apartmentId",
+        "optional": false
+      },
+      {
+        "name": "guestFullName",
+        "optional": false
+      },
+      {
+        "name": "guestDateOfBirth",
+        "optional": true
+      },
+      {
+        "name": "guestPhone",
+        "optional": true
+      },
+      {
+        "name": "relationshipToResident",
+        "optional": true
+      },
+      {
+        "name": "startDate",
+        "optional": false
+      },
+      {
+        "name": "endDate",
+        "optional": false
+      },
+      {
+        "name": "purpose",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "ReviewTemporaryStayDto",
+    "fields": [
+      {
+        "name": "approved",
+        "optional": false
+      },
+      {
+        "name": "note",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "UpdateSecurityIncidentDto",
+    "fields": [
+      {
+        "name": "status",
+        "optional": false
+      },
+      {
+        "name": "resolutionNote",
+        "optional": true
+      }
+    ]
+  }
+]

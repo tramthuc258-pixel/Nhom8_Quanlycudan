@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -30,20 +31,44 @@ class _HomieAppState extends State<HomieApp> {
   StreamSubscription<PushNotificationTap>? _pushTapSubscription;
   PushNotificationTap? _pendingPushTap;
   String? _pendingPaymentInvoiceId;
+  String? _accountKey;
+
+  String? get _currentAccountKey {
+    final user = widget.dependencies.authController.currentUser;
+    return user == null ? null : '${user.id}:${user.role.name}';
+  }
+
+  void _handleAccountChange() {
+    final key = _currentAccountKey;
+    if (key == _accountKey) return;
+    _accountKey = key;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _currentAccountKey == key) {
+        _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+      }
+    });
+  }
 
   @override
   void initState() {
     super.initState();
+    _accountKey = _currentAccountKey;
+    widget.dependencies.authController.addListener(_handleAccountChange);
     final push = widget.dependencies.pushNotificationService;
     _pendingPushTap = push?.takePendingTap();
     _pushTapSubscription = push?.notificationTaps.listen(_handlePushTap);
     _paymentReturnChannel.setMethodCallHandler(_handlePaymentReturn);
-    unawaited(_takeInitialPaymentReturn());
+    if (kIsWeb) {
+      _queuePaymentInvoice(invoiceIdFromWebPaymentReturn(Uri.base));
+    } else {
+      unawaited(_takeInitialPaymentReturn());
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _openPendingPush());
   }
 
   @override
   void dispose() {
+    widget.dependencies.authController.removeListener(_handleAccountChange);
     unawaited(_pushTapSubscription?.cancel());
     _paymentReturnChannel.setMethodCallHandler(null);
     widget.dependencies.dispose();
@@ -138,7 +163,10 @@ class _HomieAppState extends State<HomieApp> {
   }
 
   void _queuePaymentReturn(String? link) {
-    final invoiceId = invoiceIdFromPaymentReturn(link);
+    _queuePaymentInvoice(invoiceIdFromPaymentReturn(link));
+  }
+
+  void _queuePaymentInvoice(String? invoiceId) {
     if (invoiceId == null) return;
     _pendingPaymentInvoiceId = invoiceId;
     WidgetsBinding.instance.addPostFrameCallback(
@@ -186,6 +214,7 @@ class _HomieAppState extends State<HomieApp> {
       return;
     }
     _pendingPushTap = null;
+    if (tap.recipientId != null && tap.recipientId != user.id) return;
     AppRouter.openPushReference(
       context: context,
       dependencies: widget.dependencies,

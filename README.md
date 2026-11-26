@@ -1,136 +1,97 @@
 # Homie
 
-Homie là hệ thống quản lý chung cư gồm một ứng dụng Flutter dùng chung và một
-NestJS API. Dữ liệu được lưu trong PostgreSQL trên Supabase; Firebase Cloud
-Messaging dùng để gửi thông báo đẩy đến Android.
+Homie là ứng dụng quản lý chung cư dùng **Flutter và NestJS**, được tổ chức
+thành **5 service nghiệp vụ và 1 API Gateway**. Backend đang dùng nằm trong
+`backend-microservices/`.
 
-## Luồng tài khoản
+| Service | Chức năng | Bảng nghiệp vụ | Bảng kỹ thuật |
+| --- | --- | ---: | ---: |
+| Auth | Tài khoản, OTP, phiên đăng nhập, tài khoản nhân viên | 6 | 2 |
+| Residence | Tòa nhà, căn hộ, cư trú, phân công, nhà ở | 10 | 2 |
+| Operations | Bảo trì, dịch vụ, tiện ích, an ninh, tạm trú | 10 | 1 |
+| Billing | Loại phí, hóa đơn, chi tiết và thanh toán | 4 | 1 |
+| Communication | Bản tin, thông báo, thiết bị, audit, upload | 5 | 2 |
+| **Tổng** | Gateway không cần database | **35** | **8** |
 
-- Màn hình đầu tiên có hai tab **Cư dân** và **Quản lý & nhân viên**.
-- Khách không cần tài khoản vẫn có thể xem căn hộ đang bán/cho thuê và gửi
-  thông tin liên hệ cho ban quản lý.
-- Cư dân đăng ký bằng email, xác minh OTP rồi chờ ban quản lý liên kết đúng căn
-  hộ và tư cách chủ sở hữu/người thuê.
-- Quản trị viên toàn quyền tạo tài khoản nhân viên, chọn vai trò và các tòa phụ
-  trách. Mật khẩu tạm được gửi qua email; nhân viên bắt buộc đổi mật khẩu ngay
-  lần đăng nhập đầu tiên.
-- Quản trị viên có thể sửa vai trò, phân công thêm tòa, kết thúc phân công,
-  khóa/mở tài khoản và cấp lại mật khẩu nhân viên.
-- Hệ thống không dùng đăng nhập Google. Firebase trong project chỉ phục vụ
-  thông báo đẩy.
+43 bảng là tổng cộng qua 5 database, không phải số bảng của mỗi service.
+Các service không lưu bản sao bảng tài khoản, căn hộ hay phân công của nhau.
+Dữ liệu cần thiết được lấy qua API nội bộ. Giá, tên và số lượng đã chốt trên
+hóa đơn vẫn được giữ làm lịch sử nghiệp vụ.
 
-## Phân quyền chính
+## Chuẩn bị sau khi giải nén
 
-| Vai trò | Phạm vi chính |
-| --- | --- |
-| `ADMIN` | Toàn hệ thống, tài khoản nhân viên và phân quyền |
-| `MANAGEMENT` | Nghiệp vụ vận hành tại các tòa được phân công |
-| `ACCOUNTANT` | Hóa đơn, công nợ và thanh toán tại tòa phụ trách |
-| `RECEPTIONIST` | Tiếp nhận dịch vụ, tiện ích, khách lưu trú và yêu cầu kỹ thuật |
-| `SECURITY` | Khách lưu trú và sự cố an ninh |
-| `TECHNICIAN` | Yêu cầu bảo trì và các dịch vụ kỹ thuật được phân công |
-| `RESIDENT` | Dữ liệu và dịch vụ thuộc căn hộ được liên kết |
+Trong thư mục gốc, chạy `flutter pub get`. Trong `backend-microservices/`,
+chạy `npm ci` để cài lại thư viện và sao chép `.env.example` thành `.env`.
+Điền các mật khẩu/khóa cục bộ theo hướng dẫn backend trước khi mở Docker stack.
+Các thư mục cache, bản build và cấu hình bí mật không nằm trong bản nộp.
 
-Mọi nghiệp vụ nhân viên đều được giới hạn theo `StaffBuildingAssignment`, nên
-yêu cầu của cư dân tòa A không xuất hiện cho nhân viên chỉ phụ trách tòa B.
+Database lưu trong Docker volume, không nằm trong thư mục source. Trên máy
+mới, làm theo mục **Cài trên môi trường trống** trong README backend để
+khởi tạo schema rồi nhập dữ liệu đã chuẩn bị. `schema:init` chỉ tạo bảng và
+7 vai trò, chưa tạo tài khoản hay dữ liệu demo. Để giữ dữ liệu trên máy đang
+làm, không xóa volume và dùng lại cấu hình kết nối đã sao lưu riêng.
 
-## Chạy project
+## Chạy khi đã có cấu hình và database
 
-Các lệnh dưới đây bắt đầu từ thư mục chứa project `homie`. Mỗi người tải
-source cần tạo `api/.env` riêng; file này không được đưa lên Git.
-
-Terminal 1 – API:
+Mở Docker Desktop, chạy trong `backend-microservices/`:
 
 ```powershell
-cd homie\api
-Copy-Item .env.example .env
-# Điền thông tin Supabase, JWT, SMTP và Firebase của bạn vào .env.
-npm ci
-npx prisma generate --config prisma7.config.ts
-npx prisma migrate deploy --config prisma7.config.ts
-npm run start:dev
+npm run stack:up
+npm run verify:runtime
+npm run verify:isolation
 ```
 
-Terminal 2 – Flutter (Android Emulator):
+Gateway dùng `http://localhost:7000`; kiểm tra `GET /health/ready`.
+Trong thư mục gốc, dùng cấu hình chạy Flutter trong VS Code hoặc:
 
 ```powershell
-cd homie
 flutter pub get
-flutter run -d emulator-5554
+flutter run
 ```
 
-Flutter Web:
+Để chạy web, dùng cấu hình **Homie Web — Chrome** trong VS Code hoặc
+`flutter run -d chrome --web-port=7357`. Cổng cố định này khớp nút quay lại
+Homie Web sau thanh toán. Nếu đổi cổng, cập nhật `HOMIE_WEB_URL` trong cấu
+hình backend rồi chạy lại stack.
 
-```powershell
-flutter run -d chrome --web-port 8080
-```
+Web và desktop dùng `http://localhost:7000/api`; Android emulator dùng
+`http://10.0.2.2:7000/api`. Flutter gọi các tuyến `/api/...` qua một Gateway.
+Đổi địa chỉ bằng `--dart-define=API_BASE_URL=...`; `GATEWAY_BASE_URL` là cấu
+hình dự phòng. Không còn cần các cờ bật Microservices theo từng chức năng.
+Gateway vẫn giữ alias `/api/micro/...` để tương thích. Backend chạy cục bộ;
+public hosting và tên miền chưa nằm trong cấu hình này.
 
-Chỉ dùng `lib/main.dart` làm entrypoint. Sau khi đăng nhập, ứng dụng tự điều
-hướng theo vai trò; không cần chạy hai file cư dân/quản trị riêng.
+## Quản lý phí và lập hóa đơn
 
-## Swagger và cơ sở dữ liệu
+Danh mục phí định kỳ hiện dùng gồm **Phí quản lý, Tiền nước và Phí gửi xe**.
+Tiền điện và Phí Internet ngừng áp dụng cho hóa đơn mới; các dòng đã chốt
+trên hóa đơn cũ được giữ nguyên để bảo toàn lịch sử.
 
-- Swagger: `http://localhost:3000/docs`
-- OpenAPI JSON: `http://localhost:3000/docs/openapi.json`
-- Prisma schema: `api/prisma/schema.prisma`
-- Migration: `api/prisma/migrations/`
-- Seed: `api/prisma/seed.ts`
+- Admin mở **Hóa đơn & công nợ → Danh mục phí** (biểu tượng bảng giá trên
+  thanh công cụ) để thêm loại phí, sửa đơn giá hoặc bật/ngừng áp dụng.
+- Kế toán chọn **Tạo hóa đơn**, căn hộ và kỳ thu, rồi chọn những khoản thực
+  sự phát sinh. Phí theo diện tích lấy diện tích căn hộ; phí cố định tính
+  một lần/kỳ; phí theo số lượng cho phép nhập lượng tiêu thụ hoặc số xe đã
+  xác nhận. Đơn giá lấy từ danh mục Admin, không nhập lại trong hóa đơn.
+- Có thể chọn các dịch vụ đã hoàn tất và chưa tính tiền, kể cả hóa đơn chỉ
+  có dịch vụ. Phí gửi xe không tự được thêm khi mở form. Sau khi kiểm tra
+  tổng tiền, kế toán lưu nháp hoặc phát hành để cư dân thanh toán.
+- Hóa đơn cũ giữ tên khoản thu, số lượng, đơn giá và số tiền đã chốt. Ngừng
+  một loại phí không xóa lịch sử. Nếu giá đổi trong lúc đang lập hóa đơn,
+  backend yêu cầu tải lại danh mục và kiểm tra tổng tiền.
 
-Để thử API có ổ khóa, gọi `POST /api/auth/login`, sao chép `accessToken`, bấm
-**Authorize** trên Swagger và nhập token.
+Ban quản lý được theo dõi trong phạm vi phụ trách. Bảy vai trò và các
+nghiệp vụ vận hành cũ được giữ; danh mục dùng bảng `fee_types` hiện có.
 
-Các lệnh Prisma chạy trong thư mục `api`:
+Chi tiết lệnh backend và khôi phục dữ liệu nằm trong
+[hướng dẫn backend](backend-microservices/README.md).
 
-```powershell
-npx prisma validate --config prisma7.config.ts
-npx prisma migrate deploy --config prisma7.config.ts
-npm run db:seed
-```
+## Các vai trò
 
-Không đưa `api/.env`, Firebase service-account JSON hoặc mật khẩu thật vào git.
+`ADMIN`, `MANAGEMENT`, `ACCOUNTANT`, `RECEPTIONIST`, `SECURITY`, `TECHNICIAN`
+và `RESIDENT`. Backend kiểm tra tài khoản, vai trò và phạm vi căn hộ/tòa nhà
+hiện hành; vai trò do client tự gửi không cấp thêm quyền.
 
-## Kiểm tra chất lượng
-
-```powershell
-# Flutter
-flutter analyze
-flutter test
-
-# API
-cd api
-npm run build
-npm test -- --runInBand
-npm run test:e2e -- --runInBand
-```
-
-## Chức năng đã có
-
-- Đăng ký/xác minh email, đăng nhập, quên/đổi mật khẩu và hồ sơ cá nhân.
-- Lưu JWT trong kho bảo mật và tự khôi phục phiên hợp lệ khi mở lại ứng dụng.
-- Cư dân, căn hộ, chủ sở hữu, người thuê, thành viên hộ và xác minh cư trú.
-- Phân công nhân viên theo tòa và vai trò.
-- Thông báo, hóa đơn, bảo trì, dịch vụ cư dân, tiện ích và đặt lịch.
-- Khách lưu trú, sự cố an ninh, mua bán/cho thuê và yêu cầu của khách.
-- Dashboard/báo cáo, trung tâm thông báo nội bộ và Firebase push notification.
-- Chạm thông báo đẩy sẽ mở đúng phân hệ; hóa đơn và yêu cầu sửa chữa của cư
-  dân được mở thẳng theo mã bản ghi.
-- Cư dân tải ảnh/PDF biên lai và ảnh hiện trường lên Supabase Storage; tệp
-  được đặt trong bucket riêng tư và phát qua đường dẫn ký có thời hạn; ảnh hiện
-  trường hiển thị cho cả cư dân và nhân viên xử lý.
-- Tin bán/cho thuê hỗ trợ tối đa 5 ảnh căn hộ; khách, cư dân và ban quản lý xem
-  cùng một thư viện ảnh đã được duyệt.
-- Kế toán xem/phóng to biên lai trước khi xác nhận thanh toán; kỹ thuật viên
-  truy cập được yêu cầu bảo trì và dịch vụ kỹ thuật được phân công.
-- Cư dân có thể chọn thanh toán trực tuyến qua VNPAY Sandbox; backend ký và
-  xác minh HMAC-SHA512, nhận Return/IPN rồi tự động cập nhật hóa đơn thành đã
-  thanh toán. Chuyển khoản kèm biên lai vẫn được giữ làm phương án đối soát.
-- Nhật ký audit tự động cho thao tác của nhân viên; chỉ quản trị viên được tra
-  cứu, dữ liệu mật khẩu/OTP/token được che trước khi lưu.
-- API có giới hạn tần suất, HTTP security headers, CORS theo môi trường và
-  health check cơ sở dữ liệu tại `GET /api/health`.
-
-## Hạng mục cần nhà cung cấp bên ngoài
-
-- VNPAY Sandbox dùng mã merchant thử nghiệm để kiểm tra luồng thanh toán trực
-  tuyến; chưa đại diện cho thanh toán tiền thật. Chuyển khoản kèm biên lai và
-  kế toán xác nhận vẫn là phương thức đối soát riêng.
+Firebase phục vụ thông báo đẩy. Supabase được sử dụng làm object storage;
+database nghiệp vụ mới nằm trong các database PostgreSQL của từng service.
+Google login không được bật, đúng phạm vi ứng dụng cũ.

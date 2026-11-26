@@ -14,12 +14,14 @@ class PushNotificationTap {
     this.notificationId,
     this.referenceType,
     this.referenceId,
+    this.recipientId,
   });
 
   final String type;
   final String? notificationId;
   final String? referenceType;
   final String? referenceId;
+  final String? recipientId;
 }
 
 class PushNotificationService {
@@ -64,16 +66,8 @@ class PushNotificationService {
     );
     await _localNotifications.initialize(
       settings: initializationSettings,
-      onDidReceiveNotificationResponse: (response) {
-        final payload = response.payload;
-        if (payload == null || payload.isEmpty) return;
-        try {
-          final data = jsonDecode(payload);
-          if (data is Map<String, dynamic>) _emitTap(data);
-        } on FormatException {
-          // Payload lỗi không được làm ứng dụng bị dừng.
-        }
-      },
+      onDidReceiveNotificationResponse: (response) =>
+          _openLocalPayload(response.payload),
     );
     final androidNotifications = _localNotifications
         .resolvePlatformSpecificImplementation<
@@ -102,6 +96,12 @@ class PushNotificationService {
     );
     final initialMessage = await messaging.getInitialMessage();
     if (initialMessage != null) _emitTap(initialMessage.data);
+    final localLaunch = await _localNotifications
+        .getNotificationAppLaunchDetails();
+    if (initialMessage == null &&
+        localLaunch?.didNotificationLaunchApp == true) {
+      _openLocalPayload(localLaunch?.notificationResponse?.payload);
+    }
   }
 
   Future<bool> registerCurrentDevice() async {
@@ -179,7 +179,11 @@ class PushNotificationService {
     final body = notification?.body ?? message.data['message']?.toString();
     if (body == null || body.isEmpty) return;
     await _localNotifications.show(
-      id: message.messageId?.hashCode ?? DateTime.now().millisecondsSinceEpoch,
+      id:
+          (message.data['notificationId']?.hashCode ??
+              message.messageId?.hashCode ??
+              DateTime.now().millisecondsSinceEpoch) &
+          0x7fffffff,
       title: title,
       body: body,
       notificationDetails: const NotificationDetails(
@@ -197,6 +201,16 @@ class PushNotificationService {
     );
   }
 
+  void _openLocalPayload(String? payload) {
+    if (payload == null || payload.isEmpty) return;
+    try {
+      final data = jsonDecode(payload);
+      if (data is Map<String, dynamic>) _emitTap(data);
+    } on FormatException {
+      // Ignore malformed local notification payloads.
+    }
+  }
+
   void _emitTap(Map<String, dynamic> data) {
     if (_tapController.isClosed) return;
     final tap = PushNotificationTap(
@@ -204,6 +218,7 @@ class PushNotificationService {
       notificationId: _nonEmpty(data['notificationId']),
       referenceType: _nonEmpty(data['referenceType']),
       referenceId: _nonEmpty(data['referenceId']),
+      recipientId: _nonEmpty(data['recipientId']),
     );
     if (_tapController.hasListener) {
       _pendingTap = null;

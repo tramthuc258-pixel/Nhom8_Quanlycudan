@@ -7,6 +7,12 @@ enum TemporaryStayStatus {
   cancelled,
   expired;
 
+  static TemporaryStayStatus fromApi(String value) => switch (value) {
+    'checked_in' => checkedIn,
+    'checked_out' => checkedOut,
+    _ => values.byName(value),
+  };
+
   String get label => switch (this) {
     pending => 'Chờ duyệt',
     approved => 'Đã duyệt',

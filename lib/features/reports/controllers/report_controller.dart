@@ -1,9 +1,8 @@
-import 'package:flutter/foundation.dart';
+import 'package:homie/core/controllers/feature_controller.dart';
 
 import 'package:homie/features/apartments/models/apartment_status.dart';
 import 'package:homie/features/invoices/models/invoice_status.dart';
 import 'package:homie/features/maintenance/models/maintenance_status.dart';
-import 'package:homie/features/residents/models/membership_status.dart';
 import 'package:homie/features/resident_services/models/service_booking_status.dart';
 import 'package:homie/features/amenities/models/amenity_booking_status.dart';
 import 'package:homie/features/amenities/controllers/amenity_controller.dart';
@@ -15,7 +14,7 @@ import 'package:homie/features/maintenance/controllers/maintenance_controller.da
 import 'package:homie/features/resident_services/controllers/service_controller.dart';
 import 'package:homie/features/reports/models/management_report.dart';
 
-class ReportController extends ChangeNotifier {
+class ReportController extends FeatureController {
   ReportController({
     required this.apartmentController,
     required this.invoiceController,
@@ -24,7 +23,7 @@ class ReportController extends ChangeNotifier {
     required this.amenityController,
     required this.housingController,
     DateTime? now,
-  }) : _now = now ?? DateTime.now();
+  }) : _referenceTime = now;
 
   final ApartmentMembershipController apartmentController;
   final InvoiceController invoiceController;
@@ -32,7 +31,8 @@ class ReportController extends ChangeNotifier {
   final ServiceController serviceController;
   final AmenityController amenityController;
   final HousingController housingController;
-  final DateTime _now;
+  final DateTime? _referenceTime;
+  DateTime get _now => _referenceTime ?? DateTime.now();
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -91,7 +91,7 @@ class ReportController extends ChangeNotifier {
 
     final apartments = apartmentController.apartments;
     final activeResidents = apartmentController.memberships
-        .where((item) => item.status == MembershipStatus.active)
+        .where((item) => item.isActiveAt(_now))
         .map((item) => item.residentId)
         .toSet()
         .length;

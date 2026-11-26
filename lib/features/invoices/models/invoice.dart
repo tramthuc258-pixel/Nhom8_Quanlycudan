@@ -15,6 +15,7 @@ class Invoice {
     required this.dueDate,
     required this.status,
     required this.items,
+    this.billedTotal,
     this.paidAt,
     this.transactionCode,
     this.createdByName,
@@ -37,6 +38,7 @@ class Invoice {
   final DateTime dueDate;
   final InvoiceStatus status;
   final List<InvoiceItem> items;
+  final double? billedTotal;
   final DateTime? paidAt;
   final String? transactionCode;
   final String? createdByName;
@@ -58,6 +60,7 @@ class Invoice {
       hasPendingPayment && paymentMethod == 'vnpay';
 
   double get totalAmount =>
+      billedTotal ??
       items.fold<double>(0, (total, item) => total + item.amount);
 
   /// Trạng thái dùng để hiển thị và kiểm tra nghiệp vụ.
@@ -115,6 +118,7 @@ class Invoice {
       dueDate: dueDate ?? this.dueDate,
       status: status ?? this.status,
       items: List<InvoiceItem>.unmodifiable(items ?? this.items),
+      billedTotal: items == null ? billedTotal : null,
       paidAt: clearPaidAt ? null : paidAt ?? this.paidAt,
       transactionCode: clearTransactionCode
           ? null
@@ -145,6 +149,7 @@ class Invoice {
             other.dueDate == dueDate &&
             other.status == status &&
             _itemsEqual(other.items, items) &&
+            other.billedTotal == billedTotal &&
             other.paidAt == paidAt &&
             other.transactionCode == transactionCode &&
             other.createdByName == createdByName &&
@@ -159,7 +164,7 @@ class Invoice {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     code,
     apartmentId,
@@ -169,6 +174,7 @@ class Invoice {
     dueDate,
     status,
     Object.hashAll(items),
+    billedTotal,
     paidAt,
     transactionCode,
     createdByName,
@@ -180,7 +186,7 @@ class Invoice {
     paymentProofUrl,
     paymentSubmittedAt,
     paymentConfirmedByName,
-  );
+  ]);
 
   static bool _itemsEqual(List<InvoiceItem> first, List<InvoiceItem> second) {
     if (identical(first, second)) return true;

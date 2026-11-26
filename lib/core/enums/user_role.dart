@@ -29,6 +29,7 @@ enum UserRole {
   bool get canViewInvoices => isManager || this == UserRole.accountant;
   bool get canManageInvoices =>
       this == UserRole.admin || this == UserRole.accountant;
+  bool get canManageFeeCatalog => this == UserRole.admin;
   bool get canManageMaintenance =>
       isManager || this == UserRole.receptionist || this == UserRole.technician;
   bool get canAssignMaintenance => isManager;

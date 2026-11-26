@@ -145,8 +145,8 @@ void main() {
     await tester.tap(allAnnouncements);
     await tester.pumpAndSettle();
 
-    expect(find.text('Thông báo'), findsOneWidget);
-    expect(find.text('Tổng thông báo'), findsOneWidget);
+    expect(find.text('Bản tin tòa nhà'), findsOneWidget);
+    expect(find.text('Tổng bản tin'), findsOneWidget);
     expect(find.text('Chưa đọc'), findsWidgets);
     expect(find.text('Đã ghim'), findsOneWidget);
   });
@@ -160,7 +160,7 @@ void main() {
     await tester.tap(createAnnouncement);
     await tester.pumpAndSettle();
 
-    expect(find.text('Quản lý thông báo'), findsOneWidget);
+    expect(find.text('Quản lý bản tin'), findsOneWidget);
   });
 
   testWidgets('cư dân mở danh sách và chi tiết hóa đơn của căn hộ', (

@@ -91,11 +91,10 @@ class _InvoiceEditorDialogState extends State<_InvoiceEditorDialog> {
     if (available.isNotEmpty) {
       _apartmentId = available.first.id;
     }
-    if (widget.feeTypes.isEmpty) {
-      _addItem(name: 'Khoản phí khác', quantity: '1');
-    } else {
-      _addFeeType(widget.feeTypes.first);
-    }
+    final management = widget.feeTypes
+        .where((fee) => fee.code == 'MANAGEMENT_FEE')
+        .firstOrNull;
+    if (management != null) _addFeeType(management);
   }
 
   @override
@@ -187,6 +186,7 @@ class _InvoiceEditorDialogState extends State<_InvoiceEditorDialog> {
                               builder: (context, constraints) {
                                 final apartmentField =
                                     DropdownButtonFormField<String>(
+                                      key: const ValueKey('invoice-apartment'),
                                       initialValue: _apartmentId,
                                       isExpanded: true,
                                       decoration: const InputDecoration(
@@ -300,13 +300,25 @@ class _InvoiceEditorDialogState extends State<_InvoiceEditorDialog> {
                                   ),
                                 ),
                                 TextButton.icon(
-                                  onPressed: _addItem,
+                                  onPressed:
+                                      _itemEditors.length <
+                                          widget.feeTypes.length
+                                      ? _addItem
+                                      : null,
                                   icon: const Icon(Icons.add_rounded),
                                   label: const Text('Thêm khoản phí'),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 10),
+                            const Text(
+                              'Chỉ chọn các khoản phát sinh trong kỳ. Đơn giá lấy từ danh mục đang áp dụng.',
+                            ),
+                            const SizedBox(height: 10),
+                            if (widget.feeTypes.isEmpty)
+                              const Text(
+                                'Chưa có loại phí đang áp dụng. Có thể chọn dịch vụ đã hoàn tất bên dưới hoặc nhờ Admin cấu hình danh mục.',
+                              ),
                             for (
                               var index = 0;
                               index < _itemEditors.length;
@@ -316,10 +328,20 @@ class _InvoiceEditorDialogState extends State<_InvoiceEditorDialog> {
                                 key: ValueKey(_itemEditors[index].id),
                                 index: index,
                                 editor: _itemEditors[index],
-                                canRemove: _itemEditors.length > 1,
+                                canRemove: true,
                                 onRemove: () => _removeItem(index),
                                 onChanged: _refreshTotal,
-                                feeTypes: widget.feeTypes,
+                                feeTypes: widget.feeTypes
+                                    .where(
+                                      (fee) =>
+                                          fee.id ==
+                                              _itemEditors[index].feeTypeId ||
+                                          !_itemEditors.any(
+                                            (editor) =>
+                                                editor.feeTypeId == fee.id,
+                                          ),
+                                    )
+                                    .toList(),
                                 apartmentArea: _selectedApartment?.area,
                               ),
                               if (index != _itemEditors.length - 1)
@@ -424,7 +446,7 @@ class _InvoiceEditorDialogState extends State<_InvoiceEditorDialog> {
 
   double get _currentTotal {
     final fees = _itemEditors.fold<double>(0, (sum, item) {
-      return sum + item.quantity * item.unitPrice;
+      return sum + InvoiceItem.calculateAmount(item.quantity, item.unitPrice);
     });
     return fees +
         _eligibleServices
@@ -452,21 +474,27 @@ class _InvoiceEditorDialogState extends State<_InvoiceEditorDialog> {
       : widget.apartments.where((item) => item.id == _apartmentId).firstOrNull;
 
   void _changeApartment(String? value) {
-    setState(() => _apartmentId = value);
+    setState(() {
+      _apartmentId = value;
+      _selectedServiceIds.clear();
+      for (final editor in _itemEditors) {
+        editor.selectFeeType(
+          widget.feeTypes
+              .where((fee) => fee.id == editor.feeTypeId)
+              .firstOrNull,
+          apartmentArea: _selectedApartment?.area,
+        );
+      }
+    });
   }
 
-  void _addItem({String name = '', String quantity = '1'}) {
-    setState(() {
-      _itemEditors.add(
-        _ItemEditor(
-          id: 'fee-${DateTime.now().microsecondsSinceEpoch}-${_itemEditors.length}',
-          name: name,
-          quantity: quantity,
-          onChanged: _refreshTotal,
-        ),
-      );
-      _showItemError = false;
-    });
+  void _addItem() {
+    final fee = widget.feeTypes
+        .where(
+          (fee) => !_itemEditors.any((editor) => editor.feeTypeId == fee.id),
+        )
+        .firstOrNull;
+    if (fee != null) _addFeeType(fee);
   }
 
   void _addFeeType(FeeType feeType) {
@@ -485,6 +513,7 @@ class _InvoiceEditorDialogState extends State<_InvoiceEditorDialog> {
           unitPrice: feeType.defaultUnitPrice.toStringAsFixed(0),
           feeTypeId: feeType.id,
           feeTypeCode: feeType.code,
+          calculationType: feeType.calculationType,
           onChanged: _refreshTotal,
         ),
       );
@@ -493,7 +522,6 @@ class _InvoiceEditorDialogState extends State<_InvoiceEditorDialog> {
   }
 
   void _removeItem(int index) {
-    if (_itemEditors.length <= 1) return;
     final editor = _itemEditors.removeAt(index);
     editor.dispose();
     setState(() {});
@@ -520,6 +548,9 @@ class _InvoiceEditorDialogState extends State<_InvoiceEditorDialog> {
       if (_dueDate.isBefore(month)) {
         _dueDate = DateTime(month.year, month.month + 1, 10);
       }
+      _selectedServiceIds.retainAll(
+        _eligibleServices.map((charge) => charge.id),
+      );
     });
   }
 
@@ -539,7 +570,19 @@ class _InvoiceEditorDialogState extends State<_InvoiceEditorDialog> {
 
   void _submit({required bool publish}) {
     final valid = _formKey.currentState?.validate() ?? false;
-    final items = _itemEditors.map((editor) => editor.toInvoiceItem()).toList();
+    final items = <InvoiceItem>[
+      ..._itemEditors.map((editor) => editor.toInvoiceItem()),
+      for (final charge in _eligibleServices)
+        if (_selectedServiceIds.contains(charge.id))
+          InvoiceItem(
+            id: 'service-${charge.id}',
+            name: '${charge.serviceName} · ${charge.code}',
+            quantity: charge.quantity,
+            unitPrice: charge.unitPrice,
+            serviceRequestId: charge.id,
+            source: 'service',
+          ),
+    ];
     final validItems = items.every(
       (item) =>
           item.name.trim().isNotEmpty &&
@@ -548,7 +591,12 @@ class _InvoiceEditorDialogState extends State<_InvoiceEditorDialog> {
     );
     setState(() => _showItemError = items.isEmpty || !validItems);
 
-    if (!valid || !validItems || _dueDate.isBefore(_billingMonth)) return;
+    if (!valid ||
+        items.isEmpty ||
+        !validItems ||
+        _dueDate.isBefore(_billingMonth)) {
+      return;
+    }
     final apartmentId = _apartmentId;
     final payerId = apartmentId == null
         ? null
@@ -561,19 +609,7 @@ class _InvoiceEditorDialogState extends State<_InvoiceEditorDialog> {
         payerResidentId: payerId,
         billingMonth: _billingMonth,
         dueDate: _dueDate,
-        items: [
-          ...items,
-          for (final charge in _eligibleServices)
-            if (_selectedServiceIds.contains(charge.id))
-              InvoiceItem(
-                id: 'service-${charge.id}',
-                name: '${charge.serviceName} · ${charge.code}',
-                quantity: charge.quantity,
-                unitPrice: charge.unitPrice,
-                serviceRequestId: charge.id,
-                source: 'service',
-              ),
-        ],
+        items: items,
         publish: publish,
       ),
     );
@@ -633,20 +669,17 @@ class _InvoiceItemEditor extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            DropdownButtonFormField<String?>(
+            DropdownButtonFormField<String>(
+              key: ValueKey('invoice-fee-type-$index'),
               initialValue: editor.feeTypeId,
               isExpanded: true,
               decoration: const InputDecoration(
-                labelText: 'Nguồn khoản phí',
+                labelText: 'Loại phí đang áp dụng',
                 prefixIcon: Icon(Icons.source_outlined),
               ),
               items: [
-                const DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text('Khoản thu nhập thủ công'),
-                ),
                 for (final feeType in feeTypes)
-                  DropdownMenuItem<String?>(
+                  DropdownMenuItem<String>(
                     value: feeType.id,
                     child: Text(feeType.name),
                   ),
@@ -662,6 +695,7 @@ class _InvoiceItemEditor extends StatelessWidget {
             const SizedBox(height: 12),
             TextFormField(
               controller: editor.nameController,
+              readOnly: true,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
                 labelText: 'Tên khoản phí *',
@@ -676,30 +710,49 @@ class _InvoiceItemEditor extends StatelessWidget {
             LayoutBuilder(
               builder: (context, constraints) {
                 final quantity = TextFormField(
+                  key: ValueKey('invoice-quantity-$index'),
                   controller: editor.quantityController,
+                  readOnly:
+                      editor.calculationType != FeeCalculationType.byQuantity,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                   ],
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Số lượng *',
-                    prefixIcon: Icon(Icons.numbers_rounded),
+                    prefixIcon: const Icon(Icons.numbers_rounded),
+                    helperText:
+                        editor.calculationType == FeeCalculationType.byArea
+                        ? 'Diện tích căn hộ (m²)'
+                        : editor.calculationType == FeeCalculationType.fixed
+                        ? 'Một lần mỗi kỳ'
+                        : 'Nhập số lượng đã xác nhận trong kỳ',
+                    helperMaxLines: 2,
                   ),
                   validator: (value) {
                     final parsed = _parseDecimal(value ?? '');
-                    return parsed <= 0 ? 'Phải lớn hơn 0' : null;
+                    if (!parsed.isFinite || parsed <= 0 || parsed > 999999999) {
+                      return 'Nhập số lượng lớn hơn 0, tối đa 999.999.999';
+                    }
+                    return (parsed * 100 - (parsed * 100).round()).abs() >
+                            0.00001
+                        ? 'Tối đa 2 chữ số thập phân'
+                        : null;
                   },
                   onChanged: (_) => onChanged(),
                 );
                 final unitPrice = TextFormField(
+                  key: ValueKey('invoice-unit-price-$index'),
                   controller: editor.unitPriceController,
+                  readOnly: true,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: const InputDecoration(
                     labelText: 'Đơn giá (VND) *',
                     prefixIcon: Icon(Icons.payments_outlined),
+                    helperText: 'Theo danh mục của Admin',
                   ),
                   validator: (value) {
                     final parsed = _parseMoney(value ?? '');
@@ -727,7 +780,7 @@ class _InvoiceItemEditor extends StatelessWidget {
             Align(
               alignment: Alignment.centerRight,
               child: Text(
-                'Thành tiền: ${formatVnd(editor.quantity * editor.unitPrice)}',
+                'Thành tiền: ${formatVnd(InvoiceItem.calculateAmount(editor.quantity, editor.unitPrice))}',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: colors.primary,
                   fontWeight: FontWeight.w800,
@@ -749,6 +802,7 @@ class _ItemEditor {
     String unitPrice = '',
     this.feeTypeId,
     this.feeTypeCode,
+    this.calculationType = FeeCalculationType.fixed,
     required VoidCallback onChanged,
   }) : nameController = TextEditingController(text: name),
        quantityController = TextEditingController(text: quantity),
@@ -764,6 +818,7 @@ class _ItemEditor {
   final TextEditingController unitPriceController;
   String? feeTypeId;
   String? feeTypeCode;
+  FeeCalculationType calculationType;
 
   double get quantity => _parseDecimal(quantityController.text);
   double get unitPrice => _parseMoney(unitPriceController.text);
@@ -781,16 +836,16 @@ class _ItemEditor {
   }
 
   void selectFeeType(FeeType? feeType, {double? apartmentArea}) {
-    feeTypeId = feeType?.id;
-    feeTypeCode = feeType?.code;
     if (feeType == null) return;
+    feeTypeId = feeType.id;
+    feeTypeCode = feeType.code;
+    calculationType = feeType.calculationType;
     nameController.text = feeType.name;
     unitPriceController.text = feeType.defaultUnitPrice.toStringAsFixed(0);
     quantityController.text = switch (feeType.calculationType) {
       FeeCalculationType.fixed => '1',
       FeeCalculationType.byArea => (apartmentArea ?? 1).toString(),
-      FeeCalculationType.byQuantity =>
-        quantityController.text.isEmpty ? '1' : quantityController.text,
+      FeeCalculationType.byQuantity => '1',
     };
   }
 

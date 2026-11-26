@@ -6,6 +6,29 @@ import 'package:homie/features/invoices/models/invoice.dart';
 import 'package:homie/features/invoices/controllers/invoice_controller.dart';
 
 void main() {
+  test('các lần tải đồng thời cùng chờ đủ hóa đơn', () async {
+    final controller = InvoiceController(
+      repository: InvoiceRepositoryImpl(InvoiceMockDataSource()),
+    );
+    addTearDown(controller.dispose);
+    final first = controller.load();
+    try {
+      await controller.load();
+      expect(controller.invoices, isNotEmpty);
+    } finally {
+      await first;
+    }
+  });
+
+  test('đóng controller khi tải hóa đơn không phát lỗi muộn', () async {
+    final controller = InvoiceController(
+      repository: InvoiceRepositoryImpl(InvoiceMockDataSource()),
+    );
+    final pending = controller.load();
+    controller.dispose();
+    await expectLater(pending, completes);
+  });
+
   late InvoiceController controller;
 
   setUp(() {

@@ -40,6 +40,13 @@ class AuditLogEntry {
   final Map<String, dynamic> metadata;
 
   bool get succeeded => statusCode >= 200 && statusCode < 400;
+  bool get failed => statusCode >= 400;
+  bool get outcomeUnknown => statusCode == 0;
+  String get outcomeLabel => outcomeUnknown
+      ? 'Chưa rõ kết quả'
+      : succeeded
+      ? 'Thành công'
+      : 'Không thành công';
 
   factory AuditLogEntry.fromMap(Map<String, dynamic> map) => AuditLogEntry(
     id: map['id'] as String? ?? '',

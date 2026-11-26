@@ -55,14 +55,11 @@ class ResidentHomePage extends StatelessWidget {
   static const Color _primary = AppColors.primary;
   static const Color _navy = AppColors.textPrimary;
 
-  void _showComingSoon(BuildContext context, String feature) {
+  void _showMessage(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text('$feature sẽ được hoàn thiện ở bước tiếp theo.'),
-        ),
+        SnackBar(behavior: SnackBarBehavior.floating, content: Text(message)),
       );
   }
 
@@ -115,7 +112,7 @@ class ResidentHomePage extends StatelessWidget {
       onOpenSecurityIncidents();
       return;
     }
-    _showComingSoon(context, feature);
+    _showMessage(context, 'Không tìm thấy chức năng $feature.');
   }
 
   @override

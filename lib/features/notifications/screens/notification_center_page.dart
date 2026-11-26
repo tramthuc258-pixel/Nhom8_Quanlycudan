@@ -282,7 +282,9 @@ class _NotificationCard extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: dark
-                ? (item.isRead ? scheme.surface : Color.lerp(palette.$1, scheme.surface, .88))
+                ? (item.isRead
+                      ? scheme.surface
+                      : Color.lerp(palette.$1, scheme.surface, .88))
                 : (item.isRead ? Colors.white : palette.$2),
             borderRadius: BorderRadius.circular(22),
             border: Border.all(

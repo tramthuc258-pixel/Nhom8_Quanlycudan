@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'fee_catalog_page.dart';
+
 import 'package:homie/features/invoices/models/invoice_status.dart';
 import 'package:homie/features/apartments/models/apartment.dart';
 import 'package:homie/features/residents/controllers/apartment_membership_controller.dart';
@@ -18,12 +20,14 @@ class InvoiceManagementPage extends StatefulWidget {
     required this.invoiceController,
     required this.apartmentMembershipController,
     required this.canOperate,
+    this.canManageFeeCatalog = false,
     super.key,
   });
 
   final InvoiceController invoiceController;
   final ApartmentMembershipController apartmentMembershipController;
   final bool canOperate;
+  final bool canManageFeeCatalog;
 
   @override
   State<InvoiceManagementPage> createState() => _InvoiceManagementPageState();
@@ -65,7 +69,8 @@ class _InvoiceManagementPageState extends State<InvoiceManagementPage> {
         !widget.invoiceController.isLoading) {
       futures.add(widget.invoiceController.load());
     }
-    if (widget.invoiceController.feeTypes.isEmpty) {
+    if (widget.invoiceController.feeTypes.isEmpty &&
+        !widget.invoiceController.loadingFeeTypes) {
       futures.add(widget.invoiceController.loadFeeTypes());
     }
     if ((widget.apartmentMembershipController.apartments.isEmpty ||
@@ -79,6 +84,7 @@ class _InvoiceManagementPageState extends State<InvoiceManagementPage> {
   Future<void> _reload() async {
     await Future.wait([
       widget.invoiceController.load(),
+      widget.invoiceController.loadFeeTypes(),
       widget.apartmentMembershipController.load(),
     ]);
   }
@@ -91,6 +97,21 @@ class _InvoiceManagementPageState extends State<InvoiceManagementPage> {
       appBar: AppBar(
         title: const Text('Hóa đơn và công nợ'),
         actions: [
+          if (widget.canManageFeeCatalog)
+            IconButton(
+              key: const ValueKey('open-fee-catalog'),
+              tooltip: 'Danh mục phí',
+              onPressed: _isBusy
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => FeeCatalogPage(
+                          controller: widget.invoiceController,
+                        ),
+                      ),
+                    ),
+              icon: const Icon(Icons.price_change_outlined),
+            ),
           if (compact && widget.canOperate)
             IconButton(
               tooltip: 'Tạo hóa đơn',
@@ -263,6 +284,7 @@ class _InvoiceManagementPageState extends State<InvoiceManagementPage> {
 
   bool get _isBusy =>
       widget.invoiceController.isLoading ||
+      widget.invoiceController.loadingFeeTypes ||
       widget.apartmentMembershipController.isLoading;
 
   bool get _isInitialLoading =>
@@ -451,6 +473,12 @@ class _InvoiceManagementPageState extends State<InvoiceManagementPage> {
 
   Future<void> _createInvoice() async {
     if (_isBusy) return;
+    await widget.invoiceController.loadFeeTypes();
+    if (!mounted) return;
+    if (widget.invoiceController.errorMessage != null) {
+      _showResult(false, widget.invoiceController.errorMessage!);
+      return;
+    }
     if (!await widget.invoiceController.loadUnbilledServices()) {
       if (mounted) {
         _showResult(

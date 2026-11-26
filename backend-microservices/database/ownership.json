@@ -1,0 +1,108 @@
+{
+  "formatVersion": 1,
+  "businessTableCount": 35,
+  "ownershipRule": "One canonical owner per business table. Cross-service IDs are scalar links. No imported reference tables are part of the target runtime.",
+  "domains": {
+    "auth": {
+      "database": "homie_core_auth",
+      "role": "homie_auth",
+      "app": "auth-service",
+      "tables": [
+        {"name":"users","source":"auth","sourceTable":"identity_users","transform":"identity-user"},
+        {"name":"roles","source":"auth","sourceTable":"identity_roles","transform":"identity-role"},
+        {"name":"user_roles","source":"auth","sourceTable":"identity_user_roles","transform":"identity-assignment"},
+        {"name":"registration_verifications","source":"auth"},
+        {"name":"refresh_sessions","source":"auth"},
+        {"name":"password_reset_challenges","source":"auth"}
+      ],
+      "technicalTables": ["processed_events","outbox_events"]
+    },
+    "residence": {
+      "database": "homie_core_residence",
+      "role": "homie_residence",
+      "app": "residence-service",
+      "tables": [
+        {"name":"buildings","source":"registry"},
+        {"name":"apartments","source":"registry"},
+        {"name":"staff_building_assignments","source":"personnel"},
+        {"name":"apartment_memberships","source":"registry"},
+        {"name":"residence_verification_requests","source":"registry"},
+        {"name":"household_members","source":"registry"},
+        {"name":"housing_listings","source":"housing"},
+        {"name":"housing_inquiries","source":"housing"},
+        {"name":"housing_applications","source":"housing"},
+        {"name":"housing_contracts","source":"housing"}
+      ],
+      "technicalTables": ["outbox_events","processed_commands"]
+    },
+    "operations": {
+      "database": "homie_core_operations",
+      "role": "homie_operations",
+      "app": "operations-service",
+      "tables": [
+        {"name":"services","source":"resident"},
+        {"name":"amenities","source":"amenity"},
+        {"name":"maintenance_requests","source":"maintenance"},
+        {"name":"temporary_stays","source":"security"},
+        {"name":"security_incidents","source":"security"},
+        {"name":"service_requests","source":"resident"},
+        {"name":"amenity_bookings","source":"amenity"},
+        {"name":"maintenance_updates","source":"maintenance"},
+        {"name":"service_request_updates","source":"resident"},
+        {"name":"security_incident_updates","source":"security"}
+      ],
+      "technicalTables": ["outbox_events"]
+    },
+    "billing": {
+      "database": "homie_core_billing",
+      "role": "homie_billing",
+      "app": "billing-service",
+      "tables": [
+        {"name":"fee_types","source":"billing"},
+        {"name":"invoices","source":"billing"},
+        {"name":"invoice_items","source":"billing","transform":"billing-claim"},
+        {"name":"payments","source":"billing"}
+      ],
+      "technicalTables": ["outbox_events"]
+    },
+    "communication": {
+      "database": "homie_core_communication",
+      "role": "homie_communication",
+      "app": "communication-service",
+      "tables": [
+        {"name":"announcements","source":"announcement","transform":"announcement-schedule"},
+        {"name":"announcement_read_receipts","source":"notification"},
+        {"name":"notifications","source":"notification"},
+        {"name":"device_installations","source":"notification"},
+        {"name":"audit_logs","source":"audit","transform":"audit-actor"}
+      ],
+      "technicalTables": ["processed_events","push_deliveries"]
+    }
+  },
+  "sources": {
+    "auth":{"service":"postgres","database":"homie_auth"},
+    "directory":{"service":"postgres","database":"homie_residence"},
+    "maintenance":{"service":"postgres","database":"homie_maintenance"},
+    "notification":{"service":"postgres","database":"homie_notification"},
+    "billing":{"service":"billing-postgres","database":"homie_billing"},
+    "amenity":{"service":"amenity-postgres","database":"homie_amenity"},
+    "security":{"service":"security-postgres","database":"homie_security"},
+    "resident":{"service":"resident-postgres","database":"homie_resident_services"},
+    "announcement":{"service":"announcement-postgres","database":"homie_announcements"},
+    "housing":{"service":"housing-postgres","database":"homie_housing"},
+    "personnel":{"service":"personnel-postgres","database":"homie_personnel"},
+    "audit":{"service":"audit-postgres","database":"homie_audit"},
+    "gateway":{"service":"gateway-postgres","database":"homie_gateway"},
+    "registry":{"service":"registry-postgres","database":"homie_residence_registry"}
+  },
+  "migrationRules": {
+    "preserveIdsAndCredentials": true,
+    "historicalNotificationsAreNotRequeued": true,
+    "preservePendingPushDeliveries": true,
+    "releasePendingPushLeasesAfterOldWritersStop": true,
+    "pendingBusinessOutboxesMustDrain": true,
+    "scheduledAnnouncementEventsAreFoldedIntoOwnedAnnouncementRows": true,
+    "sourceDatabasesRemainUntouched": true,
+    "onlyFiveTargetDatabasesCanBeWritten": true
+  }
+}

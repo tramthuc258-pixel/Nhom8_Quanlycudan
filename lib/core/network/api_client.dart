@@ -14,6 +14,16 @@ class ApiClient {
   final http.Client _client;
   String? accessToken;
   Future<bool> Function()? refreshAccessToken;
+  void Function()? onSessionExpired;
+  Future<bool>? _refreshingAccessToken;
+  int _sessionGeneration = 0;
+
+  /// Invalidates pending requests when signing out or changing accounts.
+  void invalidateSession() {
+    _sessionGeneration++;
+    accessToken = null;
+    _refreshingAccessToken = null;
+  }
 
   Future<Map<String, dynamic>> get(String path) {
     return _send('GET', path);
@@ -50,8 +60,11 @@ class ApiClient {
     required String fieldName,
     required String mimeType,
     Map<String, String> fields = const {},
+    bool retryOnUnauthorized = true,
   }) async {
-    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl$path'))
+    final generation = _sessionGeneration;
+    final sentToken = accessToken;
+    final request = http.MultipartRequest('POST', _uriFor(path))
       ..headers.addAll(<String, String>{
         'accept': 'application/json',
         if (accessToken != null) 'authorization': 'Bearer $accessToken',
@@ -68,9 +81,28 @@ class ApiClient {
     try {
       final streamedResponse = await _client
           .send(request)
+          .timeout(const Duration(minutes: 3));
+      final response = await http.Response.fromStream(streamedResponse)
           .timeout(const Duration(seconds: 45));
-      final response = await http.Response.fromStream(streamedResponse);
+      _assertSession(generation);
       final decoded = _decodeBody(response);
+      if (response.statusCode == 401 && retryOnUnauthorized) {
+        final refreshed =
+            (sentToken != accessToken && accessToken != null) ||
+            await _refreshOnce();
+        _assertSession(generation);
+        if (refreshed) {
+          return await uploadFile(
+            path,
+            bytes: bytes,
+            fileName: fileName,
+            fieldName: fieldName,
+            mimeType: mimeType,
+            fields: fields,
+            retryOnUnauthorized: false,
+          );
+        }
+      }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw ApiException(
           _readErrorMessage(decoded),
@@ -91,7 +123,9 @@ class ApiClient {
     Map<String, Object?>? body,
     bool retryOnUnauthorized = true,
   }) async {
-    final uri = Uri.parse('$baseUrl$path');
+    final generation = _sessionGeneration;
+    final uri = _uriFor(path);
+    final sentToken = accessToken;
     final request = http.Request(method, uri)
       ..headers.addAll(<String, String>{
         'accept': 'application/json',
@@ -104,11 +138,16 @@ class ApiClient {
       final streamedResponse = await _client
           .send(request)
           .timeout(const Duration(seconds: 15));
-      final response = await http.Response.fromStream(streamedResponse);
+      final response = await http.Response.fromStream(streamedResponse)
+          .timeout(const Duration(seconds: 15));
+      _assertSession(generation);
       final decoded = _decodeBody(response);
 
       if (response.statusCode == 401 && retryOnUnauthorized) {
-        final refreshed = await refreshAccessToken?.call() ?? false;
+        final refreshed =
+            (sentToken != accessToken && accessToken != null) ||
+            await _refreshOnce();
+        _assertSession(generation);
         if (refreshed) {
           return await _send(
             method,
@@ -138,6 +177,15 @@ class ApiClient {
     }
   }
 
+  void _assertSession(int generation) {
+    if (generation != _sessionGeneration) {
+      throw const ApiException(
+        'Phiên đăng nhập đã thay đổi. Vui lòng thử lại.',
+        statusCode: 401,
+      );
+    }
+  }
+
   Map<String, dynamic> _decodeBody(http.Response response) {
     if (response.bodyBytes.isEmpty) return <String, dynamic>{};
     try {
@@ -145,6 +193,24 @@ class ApiClient {
       return value is Map<String, dynamic> ? value : <String, dynamic>{};
     } on FormatException {
       return <String, dynamic>{};
+    }
+  }
+
+  Uri _uriFor(String path) => Uri.parse('$baseUrl$path');
+
+  Future<bool> _refreshOnce() async {
+    final pending = _refreshingAccessToken;
+    if (pending != null) return pending;
+    final operation = Future<bool>.sync(
+      () async => await refreshAccessToken?.call() ?? false,
+    );
+    _refreshingAccessToken = operation;
+    try {
+      return await operation;
+    } finally {
+      if (identical(_refreshingAccessToken, operation)) {
+        _refreshingAccessToken = null;
+      }
     }
   }
 

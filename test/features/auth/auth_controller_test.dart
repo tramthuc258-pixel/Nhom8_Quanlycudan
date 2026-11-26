@@ -23,6 +23,43 @@ void main() {
 
   tearDown(() => controller.dispose());
 
+  test('đăng xuất trong lúc đăng nhập không phục hồi người dùng cũ', () async {
+    final delayedRepository = AuthRepositoryImpl(
+      AuthMockDataSource(responseDelay: const Duration(milliseconds: 20)),
+    );
+    final delayedController = AuthController(
+      Login(delayedRepository),
+      Register(delayedRepository),
+      delayedRepository,
+    );
+    addTearDown(delayedController.dispose);
+    final pending = delayedController.login(
+      email: 'anh.resident@homie.com',
+      password: '12345678',
+    );
+    delayedController.logout();
+    expect(await pending, isNull);
+    expect(delayedController.currentUser, isNull);
+    expect(delayedController.isLoading, isFalse);
+  });
+
+  test('đóng controller khi đang đăng nhập không báo lỗi dispose', () async {
+    final delayedRepository = AuthRepositoryImpl(
+      AuthMockDataSource(responseDelay: const Duration(milliseconds: 20)),
+    );
+    final delayedController = AuthController(
+      Login(delayedRepository),
+      Register(delayedRepository),
+      delayedRepository,
+    );
+    final pending = delayedController.login(
+      email: 'anh.resident@homie.com',
+      password: '12345678',
+    );
+    delayedController.dispose();
+    expect(await pending, isNull);
+  });
+
   test('xác minh OTP mới tạo cư dân chưa có căn hộ và tự đăng nhập', () async {
     final otpResult = await controller.requestRegistrationOtp(
       fullName: '  Lê Thanh Bình  ',

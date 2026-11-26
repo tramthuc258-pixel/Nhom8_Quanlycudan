@@ -1,8 +1,12 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:homie/core/network/api_client.dart';
 import 'package:homie/features/invoices/models/invoice_item.dart';
+import 'package:homie/features/invoices/models/invoice_item_model.dart';
+import 'package:homie/features/invoices/models/unbilled_service_charge.dart';
+import 'package:homie/features/invoices/models/fee_type.dart';
 import 'package:homie/features/invoices/models/invoice_model.dart';
 import 'package:homie/features/invoices/models/invoice_status.dart';
 import 'package:homie/features/invoices/services/invoice_api_data_source.dart';
@@ -10,6 +14,132 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  test('xem trước tiền khớp làm tròn thập phân của backend', () {
+    expect(InvoiceItem.calculateAmount(0.29, 50), 15);
+    expect(InvoiceItem.calculateAmount(0.57, 50), 29);
+    expect(InvoiceItem.calculateAmount(0.1, 105), 11);
+    expect(InvoiceItem.calculateAmount(0.29, 49.99), 14);
+    expect(InvoiceItem.calculateAmount(double.infinity, 50), 0);
+    final service = UnbilledServiceCharge(
+      id: 'service',
+      code: 'DV',
+      apartmentId: 'apartment',
+      requestedById: 'resident',
+      serviceName: 'Dịch vụ',
+      quantity: 0.29,
+      unitPrice: 50,
+      completedAt: DateTime(2026, 11, 25),
+    );
+    expect(service.amount, 15);
+    const line = InvoiceItem(
+      id: 'fee',
+      name: 'Phí',
+      quantity: 0.29,
+      unitPrice: 50,
+    );
+    expect(line.amount, 15);
+  });
+
+  test('đọc số tiền chi tiết đã chốt từ backend', () {
+    final item = InvoiceItemModel.fromMap({
+      'id': 'round',
+      'name': 'Rounded VND',
+      'quantity': 0.1,
+      'unitPrice': 105,
+      'amount': 11,
+    });
+    expect(item.amount, 11);
+    expect(InvoiceItemModel.fromEntity(item).amount, 11);
+  });
+
+  test('API danh mục phí gửi đúng trường và không đổi mã khi sửa', () async {
+    final client = ApiClient(
+      baseUrl: 'http://localhost:7000/api',
+      client: MockClient((request) async {
+        if (request.method == 'GET') {
+          expect(request.url.path, '/api/invoices/fee-types/catalog');
+          return http.Response(
+            jsonEncode({
+              'items': [
+                {
+                  'id': 'fee',
+                  'code': 'PARKING',
+                  'name': 'Gửi xe',
+                  'calculationType': 'by_quantity',
+                  'defaultUnitPrice': 150000,
+                  'isActive': false,
+                  'hasInvoiceItems': true,
+                },
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        expect(request.method, 'PATCH');
+        expect(request.url.path, '/api/invoices/fee-types/fee');
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(body.containsKey('code'), isFalse);
+        expect(body['isActive'], isTrue);
+        expect(body['defaultUnitPrice'], 160000);
+        return http.Response(
+          jsonEncode({
+            'id': 'fee',
+            'code': 'PARKING',
+            'name': 'Gửi xe',
+            'calculationType': 'by_quantity',
+            'defaultUnitPrice': 160000,
+            'isActive': true,
+            'hasInvoiceItems': true,
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+    addTearDown(client.close);
+    final api = InvoiceApiDataSource(client);
+    final catalog = await api.getFeeCatalog();
+    expect(catalog.single.isActive, isFalse);
+    expect(catalog.single.hasInvoiceItems, isTrue);
+    final saved = await api.saveFeeType(
+      const FeeTypeDraft(
+        code: 'IGNORED',
+        name: 'Gửi xe',
+        calculationType: FeeCalculationType.byQuantity,
+        defaultUnitPrice: 160000,
+        isActive: true,
+      ),
+      id: 'fee',
+    );
+    expect(saved.isActive, isTrue);
+  });
+  for (final platform in [TargetPlatform.android, TargetPlatform.windows]) {
+    test('chọn callback theo nền tảng $platform khi tạo thanh toán', () async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final client = ApiClient(
+        baseUrl: 'http://localhost:7000/api',
+        client: MockClient((request) async {
+          expect(request.url.path, '/api/invoices/invoice-test/vnpay/create');
+          expect(jsonDecode(request.body), {
+            'returnPlatform': platform == TargetPlatform.android
+                ? 'ANDROID'
+                : 'WEB',
+          });
+          return http.Response(
+            jsonEncode({'paymentUrl': 'https://sandbox.vnpayment.vn/checkout'}),
+            201,
+          );
+        }),
+      );
+      addTearDown(client.close);
+      expect(
+        await InvoiceApiDataSource(client).createVnpayPayment('invoice-test'),
+        'https://sandbox.vnpayment.vn/checkout',
+      );
+    });
+  }
   test('chỉ biên lai chuyển khoản vào hàng chờ kế toán đối soát', () {
     final fields = <String, Object?>{
       'id': '11111111-1111-4111-8111-111111111111',
@@ -251,9 +381,11 @@ void main() {
     const feeTypeId = '55555555-5555-4555-8555-555555555555';
     final httpClient = MockClient((request) async {
       expect(request.method, 'POST');
-      expect(request.url.path, endsWith('/invoices'));
+      expect(request.url.path, '/api/micro/billing/invoices');
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       expect(body['publish'], isFalse);
+      expect(body['billingMonth'], '2026-11-01');
+      expect(body['dueDate'], '2026-11-30');
       final item =
           (body['items'] as List<dynamic>).single as Map<String, dynamic>;
       expect(
@@ -271,6 +403,7 @@ void main() {
           'issuedAt': '2026-11-02T00:00:00.000Z',
           'dueDate': '2026-11-30T00:00:00.000Z',
           'status': 'draft',
+          'totalAmount': 864000.25,
           'items': <Map<String, Object?>>[
             <String, Object?>{
               'id': '44444444-4444-4444-8444-444444444444',
@@ -291,32 +424,37 @@ void main() {
     )..accessToken = 'jwt-test';
     addTearDown(client.close);
 
-    final draft = await InvoiceApiDataSource(client).createInvoice(
-      InvoiceModel(
-        id: 'local-id',
-        code: 'local-code',
-        apartmentId: apartmentId,
-        payerResidentId: payerId,
-        billingMonth: DateTime.utc(2026, 11),
-        issuedAt: DateTime.utc(2026, 11, 2),
-        dueDate: DateTime.utc(2026, 11, 30),
-        status: InvoiceStatus.draft,
-        items: const <InvoiceItem>[
-          InvoiceItem(
-            id: 'local-item',
-            feeTypeId: feeTypeId,
-            feeTypeCode: 'MANAGEMENT_FEE',
-            source: 'catalog',
-            calculationType: 'byArea',
-            calculationDescription: 'Theo diện tích',
-            name: 'Phí quản lý',
-            quantity: 72,
-            unitPrice: 12000,
+    final draft =
+        await InvoiceApiDataSource(
+          client,
+          invoicePath: '/micro/billing/invoices',
+        ).createInvoice(
+          InvoiceModel(
+            id: 'local-id',
+            code: 'local-code',
+            apartmentId: apartmentId,
+            payerResidentId: payerId,
+            billingMonth: DateTime(2026, 11),
+            issuedAt: DateTime.utc(2026, 11, 2),
+            dueDate: DateTime(2026, 11, 30),
+            status: InvoiceStatus.draft,
+            items: const <InvoiceItem>[
+              InvoiceItem(
+                id: 'local-item',
+                feeTypeId: feeTypeId,
+                feeTypeCode: 'MANAGEMENT_FEE',
+                source: 'catalog',
+                calculationType: 'byArea',
+                calculationDescription: 'Theo diện tích',
+                name: 'Phí quản lý',
+                quantity: 72,
+                unitPrice: 12000,
+              ),
+            ],
           ),
-        ],
-      ),
-    );
+        );
 
     expect(draft.status, InvoiceStatus.draft);
+    expect(draft.totalAmount, 864000.25);
   });
 }

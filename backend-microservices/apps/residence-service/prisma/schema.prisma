@@ -1,0 +1,310 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  LOCKED
+}
+
+enum RoleCode {
+  RESIDENT
+  MANAGEMENT
+  ADMIN
+  ACCOUNTANT
+  RECEPTIONIST
+  SECURITY
+  TECHNICIAN
+}
+
+enum ApartmentStatus {
+  OCCUPIED
+  VACANT
+  UNDER_MAINTENANCE
+}
+
+enum MembershipType {
+  OWNER
+  TENANT
+}
+
+enum MembershipStatus {
+  ACTIVE
+  ENDED
+}
+
+enum ResidenceVerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum HouseholdMemberStatus {
+  ACTIVE
+  ENDED
+}
+
+enum HousingTransactionType {
+  RENT
+  PURCHASE
+}
+
+enum HousingListingStatus {
+  PENDING_APPROVAL
+  AVAILABLE
+  REJECTED
+  CLOSED
+}
+
+enum HousingApplicationStatus {
+  PENDING
+  COMPLETED
+  REJECTED
+  CANCELLED
+}
+
+enum HousingInquiryStatus {
+  NEW
+  CONTACTED
+  CLOSED
+}
+
+enum HousingContractStatus {
+  SIGNED
+  ACTIVE
+  ENDED
+  CANCELLED
+}
+
+enum NotificationType {
+  INVOICE
+  MAINTENANCE
+  HOUSING
+  AMENITY
+  SERVICE
+  SYSTEM
+}
+
+model Building {
+  id                String                    @id @default(uuid()) @db.Uuid
+  code              String                    @unique @db.VarChar(30)
+  name              String                    @db.VarChar(150)
+  address           String                    @db.VarChar(500)
+  floors            Int
+  createdAt         DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  apartments        Apartment[]
+  staffAssignments  StaffBuildingAssignment[]
+
+  @@map("buildings")
+}
+
+model StaffBuildingAssignment {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  buildingId   String    @map("building_id") @db.Uuid
+  assignedById String?   @map("assigned_by_id") @db.Uuid
+  startDate    DateTime  @default(now()) @map("start_date") @db.Timestamptz(6)
+  endDate      DateTime? @map("end_date") @db.Timestamptz(6)
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  building   Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, buildingId])
+  @@index([userId, isActive])
+  @@index([buildingId, isActive])
+  @@map("staff_building_assignments")
+}
+
+model Apartment {
+  id                            String                         @id @default(uuid()) @db.Uuid
+  buildingId                    String                         @map("building_id") @db.Uuid
+  code                          String                         @db.VarChar(30)
+  floor                         Int
+  area                          Decimal                        @db.Decimal(10, 2)
+  bedrooms                      Int
+  status                        ApartmentStatus                @default(VACANT)
+  createdAt                     DateTime                       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                     DateTime                       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  building                      Building                       @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  memberships                   ApartmentMembership[]
+  residenceVerificationRequests ResidenceVerificationRequest[]
+  householdMembers              HouseholdMember[]
+  housingListings               HousingListing[]
+  housingContracts              HousingContract[]
+
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  @@unique([buildingId, code])
+  @@index([status])
+  @@map("apartments")
+}
+
+model ApartmentMembership {
+  id          String           @id @default(uuid()) @db.Uuid
+  apartmentId String           @map("apartment_id") @db.Uuid
+  userId      String           @map("user_id") @db.Uuid
+  type        MembershipType
+  status      MembershipStatus @default(ACTIVE)
+  isPrimary   Boolean          @default(false) @map("is_primary")
+  startDate   DateTime         @map("start_date") @db.Date
+  endDate     DateTime?        @map("end_date") @db.Date
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  apartment   Apartment        @relation(fields: [apartmentId], references: [id], onDelete: Restrict)
+
+  @@index([apartmentId, status])
+  @@index([userId, status])
+  @@map("apartment_memberships")
+}
+
+model ResidenceVerificationRequest {
+  id                String                      @id @default(uuid()) @db.Uuid
+  userId            String                      @map("user_id") @db.Uuid
+  apartmentId       String                      @map("apartment_id") @db.Uuid
+  type              MembershipType
+  status            ResidenceVerificationStatus @default(PENDING)
+  startDate         DateTime                    @map("start_date") @db.Date
+  verificationBasis String?                     @map("verification_basis") @db.VarChar(100)
+  note              String?                     @db.Text
+  reviewNote        String?                     @map("review_note") @db.Text
+  reviewedById      String?                     @map("reviewed_by_id") @db.Uuid
+  reviewedAt        DateTime?                   @map("reviewed_at") @db.Timestamptz(6)
+  createdAt         DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  apartment         Apartment                   @relation(fields: [apartmentId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([apartmentId, status])
+  @@index([status, createdAt])
+  @@map("residence_verification_requests")
+}
+
+model HouseholdMember {
+  id           String                @id @default(uuid()) @db.Uuid
+  apartmentId  String                @map("apartment_id") @db.Uuid
+  createdById  String                @map("created_by_id") @db.Uuid
+  fullName     String                @map("full_name") @db.VarChar(150)
+  dateOfBirth  DateTime?             @map("date_of_birth") @db.Date
+  phone        String?               @db.VarChar(20)
+  relationship String                @db.VarChar(100)
+  startDate    DateTime              @map("start_date") @db.Date
+  endDate      DateTime?             @map("end_date") @db.Date
+  status       HouseholdMemberStatus @default(ACTIVE)
+  createdAt    DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  apartment    Apartment             @relation(fields: [apartmentId], references: [id], onDelete: Restrict)
+
+  @@index([apartmentId, status])
+  @@index([createdById])
+  @@map("household_members")
+}
+
+model HousingListing {
+  id              String                 @id @default(uuid()) @db.Uuid
+  apartmentId     String                 @map("apartment_id") @db.Uuid
+  submittedById   String                 @map("submitted_by_id") @db.Uuid
+  reviewedById    String?                @map("reviewed_by_id") @db.Uuid
+  title           String                 @db.VarChar(200)
+  description     String                 @db.Text
+  transactionType HousingTransactionType @map("transaction_type")
+  price           Decimal                @db.Decimal(15, 2)
+  deposit         Decimal                @default(0) @db.Decimal(15, 2)
+  availableFrom   DateTime               @map("available_from") @db.Date
+  imageUrls       Json?                  @map("image_urls")
+  ownerSubmitted  Boolean                @default(false) @map("owner_submitted")
+  status          HousingListingStatus   @default(PENDING_APPROVAL)
+  reviewNote      String?                @map("review_note") @db.Text
+  reviewedAt      DateTime?              @map("reviewed_at") @db.Timestamptz(6)
+  closedAt        DateTime?              @map("closed_at") @db.Timestamptz(6)
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  apartment       Apartment              @relation(fields: [apartmentId], references: [id], onDelete: Restrict)
+  applications    HousingApplication[]
+  inquiries       HousingInquiry[]
+
+  @@index([apartmentId, status])
+  @@index([transactionType, status])
+  @@index([submittedById])
+  @@map("housing_listings")
+}
+
+model HousingInquiry {
+  id          String               @id @default(uuid()) @db.Uuid
+  code        String               @unique @db.VarChar(30)
+  listingId   String               @map("listing_id") @db.Uuid
+  fullName    String               @map("full_name") @db.VarChar(150)
+  phone       String               @db.VarChar(20)
+  email       String?              @db.VarChar(255)
+  message     String?              @db.Text
+  status      HousingInquiryStatus @default(NEW)
+  handledById String?              @map("handled_by_id") @db.Uuid
+  handledAt   DateTime?            @map("handled_at") @db.Timestamptz(6)
+  staffNote   String?              @map("staff_note") @db.Text
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  listing     HousingListing       @relation(fields: [listingId], references: [id], onDelete: Restrict)
+
+  @@index([listingId, status])
+  @@index([status, createdAt])
+  @@index([phone])
+  @@map("housing_inquiries")
+}
+
+model HousingApplication {
+  id                 String                   @id @default(uuid()) @db.Uuid
+  code               String                   @unique @db.VarChar(30)
+  listingId          String                   @map("listing_id") @db.Uuid
+  applicantId        String                   @map("applicant_id") @db.Uuid
+  preferredStartDate DateTime                 @map("preferred_start_date") @db.Date
+  preferredEndDate   DateTime?                @map("preferred_end_date") @db.Date
+  note               String?                  @db.Text
+  status             HousingApplicationStatus @default(PENDING)
+  reviewedById       String?                  @map("reviewed_by_id") @db.Uuid
+  reviewedAt         DateTime?                @map("reviewed_at") @db.Timestamptz(6)
+  reviewNote         String?                  @map("review_note") @db.Text
+  submittedAt        DateTime                 @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  updatedAt          DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+  listing            HousingListing           @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  contract           HousingContract?
+
+  @@index([listingId, status])
+  @@index([applicantId, status])
+  @@map("housing_applications")
+}
+
+model HousingContract {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  contractNumber     String                 @unique @map("contract_number") @db.VarChar(50)
+  applicationId      String                 @unique @map("application_id") @db.Uuid
+  apartmentId        String                 @map("apartment_id") @db.Uuid
+  ownerId            String                 @map("owner_id") @db.Uuid
+  customerId         String                 @map("customer_id") @db.Uuid
+  recordedById       String                 @map("recorded_by_id") @db.Uuid
+  transactionType    HousingTransactionType @map("transaction_type")
+  agreedPrice        Decimal                @map("agreed_price") @db.Decimal(15, 2)
+  deposit            Decimal                @default(0) @db.Decimal(15, 2)
+  signedAt           DateTime               @map("signed_at") @db.Date
+  effectiveStartDate DateTime               @map("effective_start_date") @db.Date
+  effectiveEndDate   DateTime?              @map("effective_end_date") @db.Date
+  status             HousingContractStatus  @default(SIGNED)
+  note               String?                @db.Text
+  createdAt          DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  application        HousingApplication     @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  apartment          Apartment              @relation(fields: [apartmentId], references: [id], onDelete: Restrict)
+
+  @@index([apartmentId, status])
+  @@index([ownerId])
+  @@index([customerId])
+  @@map("housing_contracts")
+}

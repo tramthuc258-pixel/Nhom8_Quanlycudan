@@ -1,9 +1,9 @@
-import 'package:flutter/foundation.dart';
+import 'package:homie/core/controllers/feature_controller.dart';
 
 import '../models/staff_scope.dart';
 import '../services/staff_assignment_api_data_source.dart';
 
-class StaffAssignmentController extends ChangeNotifier {
+class StaffAssignmentController extends FeatureController {
   StaffAssignmentController(this._dataSource);
 
   final StaffAssignmentApiDataSource _dataSource;

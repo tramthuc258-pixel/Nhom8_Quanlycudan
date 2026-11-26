@@ -46,20 +46,27 @@ abstract final class AppRouter {
     required String? referenceId,
     bool fallbackToNotificationCenter = true,
   }) async {
-    await dependencies.notificationController.markOpenedNotificationAsRead(
+    final session = dependencies.notificationController;
+    await session.markOpenedNotificationAsRead(
       userId: user.id,
       notificationId: notificationId,
       referenceType: referenceType,
       referenceId: referenceId,
     );
-    if (!context.mounted) return;
+    if (!context.mounted ||
+        !identical(session, dependencies.notificationController)) {
+      return;
+    }
     final management = RouteGuard.canOpenManagementArea(user);
     if (!management && referenceType == 'invoice' && referenceId != null) {
       await Future.wait<void>([
         dependencies.invoiceController.load(),
         dependencies.apartmentMembershipController.load(),
       ]);
-      if (!context.mounted) return;
+      if (!context.mounted ||
+          !identical(session, dependencies.notificationController)) {
+        return;
+      }
     }
     if (!management &&
         referenceType == 'maintenance_request' &&
@@ -68,7 +75,10 @@ abstract final class AppRouter {
         dependencies.maintenanceController.load(),
         dependencies.apartmentMembershipController.load(),
       ]);
-      if (!context.mounted) return;
+      if (!context.mounted ||
+          !identical(session, dependencies.notificationController)) {
+        return;
+      }
     }
     if (!management && referenceId != null) {
       final apartmentId = switch (referenceType) {
@@ -114,6 +124,7 @@ abstract final class AppRouter {
                 apartmentMembershipController:
                     dependencies.apartmentMembershipController,
                 canOperate: user.role.canManageInvoices,
+                canManageFeeCatalog: user.role.canManageFeeCatalog,
               )
             : ResidentInvoiceListPage(
                 invoiceController: dependencies.invoiceController,
@@ -137,6 +148,7 @@ abstract final class AppRouter {
                 apartmentMembershipController:
                     dependencies.apartmentMembershipController,
                 manager: user,
+                initialRequestId: referenceId,
               )
             : ResidentMaintenancePage(
                 controller: dependencies.maintenanceController,
@@ -295,7 +307,7 @@ abstract final class AppRouter {
     }
     if (RouteGuard.canOpenManagementArea(user)) {
       return ManagerDashboardPage(
-        key: const ValueKey<String>('manager-dashboard'),
+        key: ValueKey<String>('manager-dashboard-${user.id}'),
         user: user,
         reportController: dependencies.reportController,
         notificationController: dependencies.notificationController,
@@ -326,6 +338,7 @@ abstract final class AppRouter {
             apartmentMembershipController:
                 dependencies.apartmentMembershipController,
             canOperate: user.role.canManageInvoices,
+            canManageFeeCatalog: user.role.canManageFeeCatalog,
           ),
         ),
         onOpenMaintenance: () => _push(
@@ -425,7 +438,7 @@ abstract final class AppRouter {
               ?.code ??
           user.apartmentCode;
       return ResidentHomePage(
-        key: const ValueKey<String>('resident-dashboard'),
+        key: ValueKey<String>('resident-dashboard-${user.id}'),
         user: user,
         dashboardController: dependencies.residentDashboardController,
         apartmentCode: resolvedApartmentCode,

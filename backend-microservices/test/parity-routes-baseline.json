@@ -1,0 +1,587 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/amenities",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/amenities/bookings",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/amenities/bookings",
+    "status": 201
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/amenities/bookings/:id/cancel",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/amenities/bookings/:id/review",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/amenities/bookings/:id/check-in",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/amenities/bookings/:id/complete",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/amenities/bookings/:id/no-show",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/amenities/blocked-slots",
+    "status": 201
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/amenities/:id/toggle-active",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/announcements",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/announcements",
+    "status": 201
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/announcements/:id/toggle-published",
+    "status": 200
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/announcements/:id",
+    "status": 204
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/announcements/:id/read",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/announcements/read-all",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/audit-logs",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/verify",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/register",
+    "status": 201
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/register/verify",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/login",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/refresh",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/logout",
+    "status": 204
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/forgot-password",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/reset-password",
+    "status": 204
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/profile",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/auth/profile",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/change-password",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/admin-check",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/staff-building-assignments/staff",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/staff-building-assignments/staff",
+    "status": 201
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/staff-building-assignments/staff/:id",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/staff-building-assignments/staff/:id/status",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/staff-building-assignments/staff/:id/reset-password",
+    "status": 201
+  },
+  {
+    "method": "GET",
+    "path": "/api/invoices",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/invoices/fee-types",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/invoices/unbilled-services",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/invoices/payment-options",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/invoices/:id",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/invoices",
+    "status": 201
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/invoices/:id/publish",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/invoices/:id/payment-submission",
+    "status": 201
+  },
+  {
+    "method": "POST",
+    "path": "/api/invoices/:id/vnpay/create",
+    "status": 201
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/invoices/:id/payment-confirm",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/invoices/:id/payment-reject",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/invoices/:id/cancel",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/payments/vnpay/ipn",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/payments/vnpay/return",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/housing/listings",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/housing/listings",
+    "status": 201
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/housing/listings/:id/approve",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/housing/listings/:id/reject",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/housing/applications",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/housing/inquiries",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/housing/inquiries/:id",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/housing/applications",
+    "status": 201
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/housing/applications/:id/reject",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/housing/applications/:id/complete",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/public/housing/listings",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/public/housing/inquiries",
+    "status": 201
+  },
+  {
+    "method": "GET",
+    "path": "/api/maintenance-requests",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/maintenance-requests/:id",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/maintenance-requests/:id/assignees",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/maintenance-requests/:id/assign",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/maintenance-requests/:id/status",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/maintenance-requests/:id/resident-response",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/maintenance-requests",
+    "status": 201
+  },
+  {
+    "method": "POST",
+    "path": "/api/device-installations",
+    "status": 201
+  },
+  {
+    "method": "GET",
+    "path": "/api/device-installations/me",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/device-installations/deactivate",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/notifications",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/notifications/read-all",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/notifications/:id/read",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/staff-building-assignments/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/staff-building-assignments",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/staff-building-assignments",
+    "status": 201
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/staff-building-assignments/:id/end",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/buildings",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/apartments",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/apartments",
+    "status": 201
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/apartments/:id",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/apartments/:id/status",
+    "status": 200
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/apartments/:id",
+    "status": 204
+  },
+  {
+    "method": "GET",
+    "path": "/api/residents",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/apartment-memberships",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/apartment-memberships",
+    "status": 201
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/apartment-memberships/:id/end",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/household-members",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/household-members",
+    "status": 201
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/household-members/:id/end",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/residence-verification/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/residence-verification/apartments",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/residence-verification/requests",
+    "status": 201
+  },
+  {
+    "method": "GET",
+    "path": "/api/residence-verification/requests",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/residence-verification/requests/:id/approve",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/residence-verification/requests/:id/reject",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/resident-services/catalog",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/resident-services/requests",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/resident-services/requests",
+    "status": 201
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/resident-services/requests/:id/cancel",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/resident-services/requests/:id/assign",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/resident-services/requests/:id/assignees",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/resident-services/requests/:id/status",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/resident-services/requests/:id/resident-response",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/resident-services/catalog/:id/toggle-active",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/security-incidents",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/security-incidents",
+    "status": 201
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/security-incidents/:id/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/security-incidents/:id/assignees",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/security-incidents/:id/assign",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/temporary-stays",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/temporary-stays",
+    "status": 201
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/temporary-stays/:id/cancel",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/temporary-stays/:id/review",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/temporary-stays/:id/check-in",
+    "status": 200
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/temporary-stays/:id/check-out",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/storage/upload",
+    "status": 201
+  }
+]

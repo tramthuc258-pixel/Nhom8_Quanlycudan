@@ -1,9 +1,10 @@
+import 'package:homie/core/controllers/feature_controller.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/temporary_stay.dart';
 import '../services/temporary_stay_repository.dart';
 
-class TemporaryStayController extends ChangeNotifier {
+class TemporaryStayController extends FeatureController {
   TemporaryStayController({required this.repository});
   final TemporaryStayRepository repository;
   bool isLoading = false;

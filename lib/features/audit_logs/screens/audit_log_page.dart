@@ -75,7 +75,8 @@ class _AuditLogPageState extends State<AuditLogPage> {
   );
 
   Widget _summary(List<AuditLogEntry> entries) {
-    final failed = entries.where((entry) => !entry.succeeded).length;
+    final failed = entries.where((entry) => entry.failed).length;
+    final unknown = entries.where((entry) => entry.outcomeUnknown).length;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -106,7 +107,8 @@ class _AuditLogPageState extends State<AuditLogPage> {
                   ),
                 ),
                 Text(
-                  '${entries.length} thao tác gần nhất · $failed thao tác không thành công',
+                  '${entries.length} thao tác gần nhất · $failed thao tác không thành công'
+                  '${unknown > 0 ? ' · $unknown chưa rõ kết quả' : ''}',
                   style: const TextStyle(color: Colors.white70),
                 ),
               ],
@@ -162,14 +164,22 @@ class _AuditLogPageState extends State<AuditLogPage> {
     margin: const EdgeInsets.only(bottom: 10),
     child: ExpansionTile(
       leading: CircleAvatar(
-        backgroundColor: entry.succeeded
+        backgroundColor: entry.outcomeUnknown
+            ? const Color(0xFFEEF2F6)
+            : entry.succeeded
             ? const Color(0xFFE3F7EF)
             : const Color(0xFFFFE7E7),
-        foregroundColor: entry.succeeded
+        foregroundColor: entry.outcomeUnknown
+            ? const Color(0xFF526275)
+            : entry.succeeded
             ? const Color(0xFF087A5B)
             : const Color(0xFFB42318),
         child: Icon(
-          entry.succeeded ? Icons.check_rounded : Icons.error_outline_rounded,
+          entry.outcomeUnknown
+              ? Icons.help_outline_rounded
+              : entry.succeeded
+              ? Icons.check_rounded
+              : Icons.error_outline_rounded,
         ),
       ),
       title: Text(
@@ -179,14 +189,23 @@ class _AuditLogPageState extends State<AuditLogPage> {
       subtitle: Text(
         '${entry.actor.fullName} · ${_formatDate(entry.createdAt)}',
       ),
-      trailing: Chip(label: Text('${entry.statusCode}')),
+      trailing: Chip(
+        label: Text(
+          entry.outcomeUnknown ? entry.outcomeLabel : '${entry.statusCode}',
+        ),
+      ),
       childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
       children: [
+        _detail('Kết quả', entry.outcomeLabel),
+        if (entry.outcomeUnknown)
+          _detail(
+            'Ghi nhận',
+            'Đã lưu nhật ký trước thao tác nhưng chưa nhận được phản hồi. '
+                'Chưa thể xác nhận thay đổi đã được hoàn tất hay chưa.',
+          ),
         _detail('Email', entry.actor.email),
         _detail('API', entry.path),
         if (entry.targetId != null) _detail('Đối tượng', entry.targetId!),
-        if (entry.metadata.isNotEmpty)
-          _detail('Dữ liệu', entry.metadata.toString()),
       ],
     ),
   );

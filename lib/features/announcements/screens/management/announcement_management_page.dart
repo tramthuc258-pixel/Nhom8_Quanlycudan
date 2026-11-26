@@ -63,7 +63,7 @@ class _AnnouncementManagementPageState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Quản lý thông báo'),
+        title: const Text('Quản lý bản tin'),
         actions: [
           if (compact)
             IconButton(
@@ -355,7 +355,9 @@ class _AnnouncementManagementPageState
       success,
       success
           ? data.isPublished
-                ? 'Đã tạo và phát hành thông báo.'
+                ? data.publishedAt.isAfter(DateTime.now())
+                      ? 'Đã lên lịch bản tin. Người nhận sẽ thấy khi đến giờ phát hành.'
+                      : 'Đã tạo và phát hành bản tin.'
                 : 'Đã lưu thông báo dưới dạng bản nháp.'
           : widget.controller.errorMessage ?? 'Không thể tạo thông báo.',
     );
@@ -372,7 +374,9 @@ class _AnnouncementManagementPageState
       success
           ? announcement.isPublished
                 ? 'Đã chuyển thông báo về bản nháp.'
-                : 'Đã phát hành thông báo.'
+                : announcement.publishedAt.isAfter(DateTime.now())
+                ? 'Đã bật lịch phát hành bản tin. Người nhận sẽ thấy khi đến giờ đã chọn.'
+                : 'Đã phát hành bản tin.'
           : widget.controller.errorMessage ??
                 'Không thể cập nhật trạng thái thông báo.',
     );
@@ -442,7 +446,7 @@ class _PageHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Trung tâm thông báo',
+                  'Bản tin Ban quản lý',
                   style: Theme.of(context).textTheme.headlineSmall
                       ?.copyWith(fontWeight: FontWeight.w800),
                 ),

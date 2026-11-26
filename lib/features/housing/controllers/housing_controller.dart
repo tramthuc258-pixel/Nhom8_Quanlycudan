@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:homie/core/controllers/feature_controller.dart';
 
 import 'package:homie/features/apartments/models/apartment.dart';
 import 'package:homie/features/apartments/models/apartment_status.dart';
@@ -14,7 +14,7 @@ import 'package:homie/features/housing/models/housing_inquiry.dart';
 import 'package:homie/features/housing/models/housing_transaction_type.dart';
 import 'package:homie/features/housing/services/housing_repository.dart';
 
-class HousingController extends ChangeNotifier {
+class HousingController extends FeatureController {
   HousingController({
     required this.repository,
     required this.apartmentMembershipController,

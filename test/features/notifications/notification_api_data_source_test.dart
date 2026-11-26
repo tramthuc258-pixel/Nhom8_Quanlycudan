@@ -23,7 +23,7 @@ void main() {
     };
     var patchCount = 0;
     final client = ApiClient(
-      baseUrl: 'http://localhost:3000/api',
+      baseUrl: 'http://gateway:7000/api',
       client: MockClient((request) async {
         if (request.method == 'GET') {
           return http.Response(
@@ -58,5 +58,88 @@ void main() {
     await source.markAsRead(item['id']! as String);
     await source.markAllAsRead(item['userId']! as String);
     expect(patchCount, 2);
+  });
+
+  test(
+    'push ID cũ và ID inbox mới đều đánh dấu đọc tại cùng Gateway',
+    () async {
+      final requests = <http.Request>[];
+      final client = ApiClient(
+        baseUrl: 'http://gateway:7000/api',
+        client: MockClient((request) async {
+          requests.add(request);
+          return http.Response('{}', 200);
+        }),
+      )..accessToken = 'jwt-test';
+      addTearDown(client.close);
+      final source = NotificationApiDataSource(client);
+      const id = '11111111-1111-4111-8111-111111111111';
+      await source.markAsRead('micro:$id');
+      await source.markAsRead(id);
+      await source.markAllAsRead('resident');
+      expect(requests.map((request) => request.url.toString()), [
+        'http://gateway:7000/api/notifications/$id/read',
+        'http://gateway:7000/api/notifications/$id/read',
+        'http://gateway:7000/api/notifications/read-all',
+      ]);
+      expect(
+        requests.every(
+          (request) =>
+              request.method == 'PATCH' &&
+              request.headers['authorization'] == 'Bearer jwt-test',
+        ),
+        isTrue,
+      );
+    },
+  );
+
+  test('đọc một inbox chứa cả lịch sử hóa đơn và thông báo bảo trì', () async {
+    var reads = 0;
+    final client = ApiClient(
+      baseUrl: 'http://gateway:7000/api',
+      client: MockClient((request) async {
+        reads++;
+        expect(request.url.toString(), 'http://gateway:7000/api/notifications');
+        return http.Response(
+          jsonEncode({
+            'items': [
+              {
+                'id': 'invoice-notice',
+                'userId': 'resident',
+                'title': 'Hóa đơn đã nhập',
+                'message': 'Lịch sử',
+                'type': 'invoice',
+                'createdAt': '2026-11-17T00:00:00Z',
+                'isRead': true,
+                'readAt': '2026-11-17T01:00:00Z',
+              },
+              {
+                'id': 'maintenance-notice',
+                'userId': 'resident',
+                'title': 'Bảo trì',
+                'message': 'Mới',
+                'type': 'maintenance',
+                'createdAt': '2026-11-18T00:00:00Z',
+                'isRead': false,
+                'readAt': null,
+              },
+            ],
+            'unreadCount': 1,
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+    addTearDown(client.close);
+    final items = await NotificationApiDataSource(client)
+        .getForUser('resident');
+    expect(reads, 1);
+    expect(items.map((item) => item.id), [
+      'invoice-notice',
+      'maintenance-notice',
+    ]);
+    expect(items.first.isRead, isTrue);
+    expect(items.last.type, AppNotificationType.maintenance);
   });
 }

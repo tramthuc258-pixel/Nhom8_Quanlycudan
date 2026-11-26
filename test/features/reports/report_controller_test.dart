@@ -1,8 +1,27 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:homie/dependencies.dart';
+import 'package:homie/features/reports/controllers/report_controller.dart';
 import 'package:homie/features/reports/models/management_report.dart';
 
 void main() {
+  test('báo cáo không đếm cư trú chưa đến ngày hiệu lực', () async {
+    final dependencies = AppDependencies.create(useMockData: true);
+    addTearDown(dependencies.dispose);
+    final controller = ReportController(
+      apartmentController: dependencies.apartmentMembershipController,
+      invoiceController: dependencies.invoiceController,
+      maintenanceController: dependencies.maintenanceController,
+      serviceController: dependencies.serviceController,
+      amenityController: dependencies.amenityController,
+      housingController: dependencies.housingController,
+      now: DateTime(2000, 1, 1),
+    );
+    addTearDown(controller.dispose);
+    await controller.load();
+    expect(controller.errorMessage, isNull);
+    expect(controller.report!.activeResidents, 0);
+  });
+
   test('tổng hợp báo cáo quản lý từ các module hiện có', () async {
     final dependencies = AppDependencies.create(useMockData: true);
     addTearDown(dependencies.dispose);

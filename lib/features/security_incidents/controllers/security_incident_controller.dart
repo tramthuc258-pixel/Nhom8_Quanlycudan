@@ -1,3 +1,4 @@
+import 'package:homie/core/controllers/feature_controller.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/security_incident.dart';
@@ -7,7 +8,7 @@ import '../services/security_incident_repository.dart';
 
 import 'package:homie/core/models/work_assignee.dart';
 
-class SecurityIncidentController extends ChangeNotifier {
+class SecurityIncidentController extends FeatureController {
   SecurityIncidentController({required this.repository});
   final SecurityIncidentRepository repository;
   bool isLoading = false;
