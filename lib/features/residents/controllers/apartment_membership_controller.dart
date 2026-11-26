@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:homie/core/controllers/feature_controller.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:homie/features/apartments/models/apartment_status.dart';
@@ -14,7 +14,7 @@ import 'package:homie/features/residents/services/resident_repository.dart';
 import 'package:homie/features/apartments/models/apartment.dart';
 import 'package:homie/features/apartments/services/apartment_repository.dart';
 
-class ApartmentMembershipController extends FeatureController {
+class ApartmentMembershipController extends ChangeNotifier {
   ApartmentMembershipController({
     required this.apartmentRepository,
     required this.residentRepository,
@@ -29,7 +29,6 @@ class ApartmentMembershipController extends FeatureController {
   final Set<String> _restoredResidentIds = <String>{};
 
   bool _isLoading = false;
-  Future<void>? _pendingLoad;
   String? _errorMessage;
   List<Apartment> _apartments = const <Apartment>[];
   List<Resident> _residents = const <Resident>[];
@@ -52,12 +51,7 @@ class ApartmentMembershipController extends FeatureController {
   ResidenceVerification get myVerification => _myVerification;
   List<ResidenceVerification> get verificationRequests => _verificationRequests;
 
-  Future<void> load() => _pendingLoad ??= _load().whenComplete(() {
-    _pendingLoad = null;
-  });
-
-  Future<void> _load() async {
-    if (isDisposed) return;
+  Future<void> load() async {
     if (_isLoading) return;
 
     _isLoading = true;

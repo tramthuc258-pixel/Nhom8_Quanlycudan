@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:homie/core/network/api_client.dart';
 import 'package:homie/core/network/api_exception.dart';
 import 'package:homie/features/invoices/models/invoice_model.dart';
@@ -9,15 +8,14 @@ import 'package:homie/features/invoices/models/unbilled_service_charge.dart';
 import 'invoice_data_source.dart';
 
 class InvoiceApiDataSource implements InvoiceDataSource {
-  const InvoiceApiDataSource(this._apiClient, {this.invoicePath = '/invoices'});
+  const InvoiceApiDataSource(this._apiClient);
 
   final ApiClient _apiClient;
-  final String invoicePath;
 
   @override
   Future<List<InvoiceModel>> getInvoices() async {
     try {
-      final response = await _apiClient.get(invoicePath);
+      final response = await _apiClient.get('/invoices');
       final items = response['items'];
       if (items is! List) {
         throw StateError('Dữ liệu hóa đơn không hợp lệ.');
@@ -34,40 +32,11 @@ class InvoiceApiDataSource implements InvoiceDataSource {
   @override
   Future<List<FeeType>> getFeeTypes() async {
     try {
-      final response = await _apiClient.get('$invoicePath/fee-types');
+      final response = await _apiClient.get('/invoices/fee-types');
       return (response['items'] as List<Object?>? ?? const [])
           .whereType<Map>()
           .map((item) => FeeType.fromMap(Map<String, Object?>.from(item)))
           .toList(growable: false);
-    } on ApiException catch (error) {
-      throw StateError(error.message);
-    }
-  }
-
-  @override
-  Future<List<FeeType>> getFeeCatalog() async {
-    try {
-      final response = await _apiClient.get('$invoicePath/fee-types/catalog');
-      final items = response['items'];
-      if (items is! List) throw StateError('Danh mục phí không hợp lệ.');
-      return items
-          .map(
-            (item) => FeeType.fromMap(Map<String, Object?>.from(item as Map)),
-          )
-          .toList();
-    } on ApiException catch (error) {
-      throw StateError(error.message);
-    }
-  }
-
-  @override
-  Future<FeeType> saveFeeType(FeeTypeDraft draft, {String? id}) async {
-    try {
-      final body = draft.toMap(includeCode: id == null);
-      final result = id == null
-          ? await _apiClient.post('$invoicePath/fee-types', body: body)
-          : await _apiClient.patch('$invoicePath/fee-types/$id', body: body);
-      return FeeType.fromMap(result);
     } on ApiException catch (error) {
       throw StateError(error.message);
     }
@@ -104,12 +73,12 @@ class InvoiceApiDataSource implements InvoiceDataSource {
   Future<InvoiceModel> createInvoice(InvoiceModel invoice) async {
     try {
       final response = await _apiClient.post(
-        invoicePath,
+        '/invoices',
         body: <String, Object?>{
           'apartmentId': invoice.apartmentId,
           'payerResidentId': invoice.payerResidentId,
-          'billingMonth': _calendarDate(invoice.billingMonth),
-          'dueDate': _calendarDate(invoice.dueDate),
+          'billingMonth': invoice.billingMonth.toUtc().toIso8601String(),
+          'dueDate': invoice.dueDate.toUtc().toIso8601String(),
           'publish': invoice.status.name == 'unpaid',
           'serviceRequestIds': invoice.items
               .map((item) => item.serviceRequestId)
@@ -136,7 +105,7 @@ class InvoiceApiDataSource implements InvoiceDataSource {
 
   @override
   Future<InvoiceModel> publishInvoice(String invoiceId) =>
-      _patch('$invoicePath/$invoiceId/publish');
+      _patch('/invoices/$invoiceId/publish');
 
   @override
   Future<InvoiceModel> recordPayment(String invoiceId) =>
@@ -164,12 +133,6 @@ class InvoiceApiDataSource implements InvoiceDataSource {
     try {
       final response = await _apiClient.post(
         '/invoices/$invoiceId/vnpay/create',
-        body: <String, Object?>{
-          'returnPlatform':
-              !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-              ? 'ANDROID'
-              : 'WEB',
-        },
       );
       final paymentUrl = response['paymentUrl'];
       if (paymentUrl is! String || paymentUrl.isEmpty) {
@@ -209,10 +172,4 @@ class InvoiceApiDataSource implements InvoiceDataSource {
       throw StateError(error.message);
     }
   }
-
-  String _calendarDate(DateTime value) => DateTime.utc(
-    value.year,
-    value.month,
-    value.day,
-  ).toIso8601String().substring(0, 10);
 }

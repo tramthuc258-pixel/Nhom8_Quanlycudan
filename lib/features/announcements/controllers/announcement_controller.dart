@@ -1,4 +1,4 @@
-import 'package:homie/core/controllers/feature_controller.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:homie/features/announcements/models/announcement_audience.dart';
 import 'package:homie/features/announcements/models/announcement_category.dart';
@@ -7,7 +7,7 @@ import 'package:homie/features/auth/models/user.dart';
 import 'package:homie/features/announcements/models/announcement.dart';
 import 'package:homie/features/announcements/services/announcement_repository.dart';
 
-class AnnouncementController extends FeatureController {
+class AnnouncementController extends ChangeNotifier {
   AnnouncementController({required this.repository});
 
   final AnnouncementRepository repository;

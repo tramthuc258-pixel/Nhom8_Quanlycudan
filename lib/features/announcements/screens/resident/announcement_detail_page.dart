@@ -66,7 +66,7 @@ class _AnnouncementDetailPageState extends State<AnnouncementDetailPage> {
   Widget build(BuildContext context) {
     final announcement = widget.announcement;
     return ResidentPageScaffold(
-      title: 'Chi tiết bản tin',
+      title: 'Chi tiết thông báo',
       subtitle: 'Nội dung chính thức từ ban quản lý',
       icon: Icons.article_outlined,
       accentColor: AppColors.community,

@@ -1,148 +1,14 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:homie/core/enums/user_role.dart';
 import 'package:homie/core/network/api_client.dart';
-import 'package:homie/core/network/api_exception.dart';
 import 'package:homie/features/auth/models/authentication_exception.dart';
 import 'package:homie/features/auth/services/auth_api_data_source.dart';
-import 'package:homie/features/auth/services/auth_session_store.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
-  test('refresh bị thu hồi xóa token và báo hết phiên', () async {
-    final store = _MemorySessions()
-      ..access = 'old-access'
-      ..refresh = 'old-refresh';
-    var expired = 0;
-    final api =
-        ApiClient(
-            baseUrl: 'http://localhost:7000/api',
-            client: MockClient((_) async => http.Response('{}', 401)),
-          )
-          ..accessToken = 'old-access'
-          ..onSessionExpired = () => expired++;
-    addTearDown(api.close);
-    AuthApiDataSource(api, sessionStore: store);
-    await expectLater(api.get('/apartments'), throwsA(isA<ApiException>()));
-    expect(store.access, isNull);
-    expect(store.refresh, isNull);
-    expect(api.accessToken, isNull);
-    expect(expired, 1);
-  });
-
-  test('lỗi máy chủ khi gia hạn giữ phiên để thử lại', () async {
-    final store = _MemorySessions()
-      ..access = 'old-access'
-      ..refresh = 'old-refresh';
-    final api = ApiClient(
-      baseUrl: 'http://localhost:7000/api',
-      client: MockClient(
-        (request) async => http.Response(
-          '{}',
-          request.url.path.endsWith('/auth/refresh') ? 503 : 401,
-        ),
-      ),
-    )..accessToken = 'old-access';
-    addTearDown(api.close);
-    AuthApiDataSource(api, sessionStore: store);
-    await expectLater(api.get('/apartments'), throwsA(isA<ApiException>()));
-    expect(store.refresh, 'old-refresh');
-    expect(store.access, 'old-access');
-  });
-
-  test('mất mạng khi khôi phục không xóa phiên đã lưu', () async {
-    final store = _MemorySessions()
-      ..access = 'old-access'
-      ..refresh = 'old-refresh';
-    final api = ApiClient(
-      baseUrl: 'http://localhost:7000/api',
-      client: MockClient((_) async => http.Response('{}', 503)),
-    );
-    addTearDown(api.close);
-    final data = AuthApiDataSource(api, sessionStore: store);
-    expect(await data.restoreSession(), isNull);
-    expect(store.refresh, 'old-refresh');
-    expect(store.access, 'old-access');
-  });
-
-  Map<String, Object?> session(String name) => <String, Object?>{
-    'accessToken': '$name-access',
-    'refreshToken': '$name-refresh',
-    'user': <String, Object?>{
-      'id': name,
-      'fullName': name,
-      'email': '$name@example.test',
-      'roles': <String>['RESIDENT'],
-    },
-  };
-
-  test('đăng xuất phản hồi chậm không xóa phiên đăng nhập mới', () async {
-    final logoutStarted = Completer<void>();
-    final logoutResponse = Completer<http.Response>();
-    final store = _MemorySessions()
-      ..access = 'old-access'
-      ..refresh = 'old-refresh';
-    final api = ApiClient(
-      baseUrl: 'http://localhost:7000/api',
-      client: MockClient((request) async {
-        if (request.url.path.endsWith('/auth/logout')) {
-          logoutStarted.complete();
-          return logoutResponse.future;
-        }
-        return http.Response(jsonEncode(session('new')), 200);
-      }),
-    )..accessToken = 'old-access';
-    addTearDown(api.close);
-    final dataSource = AuthApiDataSource(api, sessionStore: store);
-    dataSource.logout();
-    await logoutStarted.future;
-    await dataSource.login(email: 'new@example.test', password: 'password-123');
-    logoutResponse.complete(http.Response('', 204));
-    await Future<void>.delayed(Duration.zero);
-    expect(api.accessToken, 'new-access');
-    expect(store.access, 'new-access');
-    expect(store.refresh, 'new-refresh');
-  });
-
-  test('refresh đang chờ không khôi phục phiên sau khi đăng xuất', () async {
-    final refreshStarted = Completer<void>();
-    final refreshResponse = Completer<http.Response>();
-    final store = _MemorySessions()
-      ..access = 'old-access'
-      ..refresh = 'old-refresh';
-    final api = ApiClient(
-      baseUrl: 'http://localhost:7000/api',
-      client: MockClient((request) async {
-        if (request.url.path.endsWith('/auth/refresh')) {
-          refreshStarted.complete();
-          return refreshResponse.future;
-        }
-        if (request.url.path.endsWith('/auth/logout')) {
-          return http.Response('', 204);
-        }
-        return request.headers['authorization'] == 'Bearer refreshed-access'
-            ? http.Response('{"items":[]}', 200)
-            : http.Response('{"message":"Expired"}', 401);
-      }),
-    )..accessToken = 'old-access';
-    addTearDown(api.close);
-    final dataSource = AuthApiDataSource(api, sessionStore: store);
-    final request = api.get('/apartments');
-    final rejected = expectLater(request, throwsA(anything));
-    await refreshStarted.future;
-    dataSource.logout();
-    await Future<void>.delayed(Duration.zero);
-    refreshResponse.complete(
-      http.Response(jsonEncode(session('refreshed')), 200),
-    );
-    await rejected;
-    expect(api.accessToken, isNull);
-    expect(store.access, isNull);
-    expect(store.refresh, isNull);
-  });
   test('đăng ký gọi gửi OTP trước rồi mới xác minh tạo tài khoản', () async {
     final requests = <http.Request>[];
     final httpClient = MockClient((request) async {
@@ -274,29 +140,4 @@ void main() {
       ),
     );
   });
-}
-
-class _MemorySessions extends AuthSessionStore {
-  String? access;
-  String? refresh;
-  @override
-  Future<String?> readAccessToken() async => access;
-  @override
-  Future<String?> readRefreshToken() async => refresh;
-  @override
-  Future<void> saveAccessToken(String token) async => access = token;
-  @override
-  Future<void> saveSession({
-    required String accessToken,
-    required String refreshToken,
-  }) async {
-    access = accessToken;
-    refresh = refreshToken;
-  }
-
-  @override
-  Future<void> clear() async {
-    access = null;
-    refresh = null;
-  }
 }

@@ -73,25 +73,25 @@ class AppDependencies {
     required this.apiClient,
     required this.pushNotificationService,
     required this.authController,
+    required this.apartmentMembershipController,
+    required this.announcementController,
+    required this.amenityController,
+    required this.invoiceController,
+    required this.housingController,
+    required this.maintenanceController,
+    required this.notificationController,
+    required this.reportController,
+    required this.serviceController,
+    required this.temporaryStayController,
+    required this.securityIncidentController,
+    required this.residentDashboardController,
+    required this.staffAssignmentController,
+    required this.auditLogController,
     required this.fileUploadService,
-    required _FeatureControllers Function() createControllers,
-  }) : _createControllers = createControllers,
-       _controllers = createControllers() {
-    authController.addListener(_syncSession);
-    apiClient.onSessionExpired = () {
-      if (!_disposed && authController.isAuthenticated) {
-        authController.rejectCurrentLogin(
-          'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
-        );
-      }
-    };
-  }
+  });
 
-  factory AppDependencies.create({
-    bool useMockData = false,
-    ApiClient? client,
-  }) {
-    final apiClient = client ?? ApiClient(baseUrl: ApiConfig.baseUrl);
+  factory AppDependencies.create({bool useMockData = false}) {
+    final apiClient = ApiClient(baseUrl: ApiConfig.baseUrl);
     final pushNotificationService = useMockData
         ? null
         : PushNotificationService(apiClient);
@@ -109,6 +109,11 @@ class AppDependencies {
         : ResidentApiDataSource(apiClient);
     final apartmentRepository = ApartmentRepositoryImpl(apartmentDataSource);
     final residentRepository = ResidentRepositoryImpl(residentDataSource);
+    final apartmentMembershipController = ApartmentMembershipController(
+      apartmentRepository: apartmentRepository,
+      residentRepository: residentRepository,
+      persistSelection: !useMockData,
+    );
     final HousingDataSource housingDataSource = useMockData
         ? HousingMockDataSource()
         : HousingApiDataSource(apiClient);
@@ -143,80 +148,38 @@ class AppDependencies {
         ? ServiceMockDataSource()
         : ServiceApiDataSource(apiClient);
     final serviceRepository = ServiceRepositoryImpl(serviceDataSource);
-    _FeatureControllers createControllers() {
-      final apartmentMembershipController = ApartmentMembershipController(
-        apartmentRepository: apartmentRepository,
-        residentRepository: residentRepository,
-        persistSelection: !useMockData,
-      );
-      final amenityController = AmenityController(
-        repository: amenityRepository,
-      );
-      final invoiceController = InvoiceController(
-        repository: invoiceRepository,
-      );
-      final housingController = HousingController(
-        repository: housingRepository,
-        apartmentMembershipController: apartmentMembershipController,
-      );
-      final maintenanceController = MaintenanceController(
-        repository: maintenanceRepository,
-      );
-      final serviceController = ServiceController(
-        repository: serviceRepository,
-      );
-      final temporaryStayController = TemporaryStayController(
-        repository: TemporaryStayApiDataSource(apiClient),
-      );
-      final securityIncidentController = SecurityIncidentController(
-        repository: SecurityIncidentApiDataSource(apiClient),
-      );
-      final notificationController = NotificationController(
-        repository: notificationRepository,
-      );
-      final residentDashboardController = ResidentDashboardController(
-        apartmentController: apartmentMembershipController,
-        announcementController: AnnouncementController(
-          repository: announcementRepository,
-        ),
-        amenityController: amenityController,
-        invoiceController: invoiceController,
-        maintenanceController: maintenanceController,
-        notificationController: notificationController,
-        serviceController: serviceController,
-        temporaryStayController: temporaryStayController,
-        securityIncidentController: securityIncidentController,
-      );
-
-      return _FeatureControllers(
-        apartmentMembershipController: apartmentMembershipController,
-        announcementController:
-            residentDashboardController.announcementController,
-        amenityController: amenityController,
-        invoiceController: invoiceController,
-        housingController: housingController,
-        maintenanceController: maintenanceController,
-        notificationController: notificationController,
-        reportController: ReportController(
-          apartmentController: apartmentMembershipController,
-          invoiceController: invoiceController,
-          maintenanceController: maintenanceController,
-          serviceController: serviceController,
-          amenityController: amenityController,
-          housingController: housingController,
-        ),
-        serviceController: serviceController,
-        temporaryStayController: temporaryStayController,
-        securityIncidentController: securityIncidentController,
-        residentDashboardController: residentDashboardController,
-        staffAssignmentController: StaffAssignmentController(
-          StaffAssignmentApiDataSource(apiClient),
-        ),
-        auditLogController: AuditLogController(
-          AuditLogApiDataSource(apiClient),
-        ),
-      );
-    }
+    final amenityController = AmenityController(repository: amenityRepository);
+    final invoiceController = InvoiceController(repository: invoiceRepository);
+    final housingController = HousingController(
+      repository: housingRepository,
+      apartmentMembershipController: apartmentMembershipController,
+    );
+    final maintenanceController = MaintenanceController(
+      repository: maintenanceRepository,
+    );
+    final serviceController = ServiceController(repository: serviceRepository);
+    final temporaryStayController = TemporaryStayController(
+      repository: TemporaryStayApiDataSource(apiClient),
+    );
+    final securityIncidentController = SecurityIncidentController(
+      repository: SecurityIncidentApiDataSource(apiClient),
+    );
+    final notificationController = NotificationController(
+      repository: notificationRepository,
+    );
+    final residentDashboardController = ResidentDashboardController(
+      apartmentController: apartmentMembershipController,
+      announcementController: AnnouncementController(
+        repository: announcementRepository,
+      ),
+      amenityController: amenityController,
+      invoiceController: invoiceController,
+      maintenanceController: maintenanceController,
+      notificationController: notificationController,
+      serviceController: serviceController,
+      temporaryStayController: temporaryStayController,
+      securityIncidentController: securityIncidentController,
+    );
 
     return AppDependencies._(
       apiClient: apiClient,
@@ -227,90 +190,37 @@ class AppDependencies {
         pushNotificationService,
       ),
       pushNotificationService: pushNotificationService,
+      apartmentMembershipController: apartmentMembershipController,
+      announcementController:
+          residentDashboardController.announcementController,
+      amenityController: amenityController,
+      invoiceController: invoiceController,
+      housingController: housingController,
+      maintenanceController: maintenanceController,
+      notificationController: notificationController,
+      reportController: ReportController(
+        apartmentController: apartmentMembershipController,
+        invoiceController: invoiceController,
+        maintenanceController: maintenanceController,
+        serviceController: serviceController,
+        amenityController: amenityController,
+        housingController: housingController,
+      ),
+      serviceController: serviceController,
+      temporaryStayController: temporaryStayController,
+      securityIncidentController: securityIncidentController,
+      residentDashboardController: residentDashboardController,
+      staffAssignmentController: StaffAssignmentController(
+        StaffAssignmentApiDataSource(apiClient),
+      ),
+      auditLogController: AuditLogController(AuditLogApiDataSource(apiClient)),
       fileUploadService: FileUploadService(apiClient),
-      createControllers: createControllers,
     );
   }
 
   final ApiClient apiClient;
   final PushNotificationService? pushNotificationService;
   final AuthController authController;
-  ApartmentMembershipController get apartmentMembershipController =>
-      _controllers.apartmentMembershipController;
-  AnnouncementController get announcementController =>
-      _controllers.announcementController;
-  AmenityController get amenityController => _controllers.amenityController;
-  InvoiceController get invoiceController => _controllers.invoiceController;
-  HousingController get housingController => _controllers.housingController;
-  MaintenanceController get maintenanceController =>
-      _controllers.maintenanceController;
-  NotificationController get notificationController =>
-      _controllers.notificationController;
-  ReportController get reportController => _controllers.reportController;
-  ServiceController get serviceController => _controllers.serviceController;
-  TemporaryStayController get temporaryStayController =>
-      _controllers.temporaryStayController;
-  SecurityIncidentController get securityIncidentController =>
-      _controllers.securityIncidentController;
-  ResidentDashboardController get residentDashboardController =>
-      _controllers.residentDashboardController;
-  StaffAssignmentController get staffAssignmentController =>
-      _controllers.staffAssignmentController;
-  AuditLogController get auditLogController => _controllers.auditLogController;
-  final FileUploadService fileUploadService;
-
-  Future<void> initialize() async {
-    await pushNotificationService?.initialize();
-    await authController.restoreSession();
-  }
-
-  final _FeatureControllers Function() _createControllers;
-  _FeatureControllers _controllers;
-  String? _sessionKey;
-  bool _disposed = false;
-
-  void _syncSession() {
-    if (_disposed) return;
-    final user = authController.currentUser;
-    final key = user == null ? null : '${user.id}:${user.role.name}';
-    if (key == _sessionKey) return;
-    _sessionKey = key;
-    final previous = _controllers;
-    _controllers = _createControllers();
-    previous.dispose();
-  }
-
-  void dispose() {
-    if (_disposed) return;
-    _disposed = true;
-    authController.removeListener(_syncSession);
-    apiClient.onSessionExpired = null;
-    authController.dispose();
-    _controllers.dispose();
-    pushNotificationService?.dispose();
-    apiClient.close();
-  }
-}
-
-/// Repositories remain shared; UI state is recreated for each account.
-class _FeatureControllers {
-  _FeatureControllers({
-    required this.apartmentMembershipController,
-    required this.announcementController,
-    required this.amenityController,
-    required this.invoiceController,
-    required this.housingController,
-    required this.maintenanceController,
-    required this.notificationController,
-    required this.reportController,
-    required this.serviceController,
-    required this.temporaryStayController,
-    required this.securityIncidentController,
-    required this.residentDashboardController,
-    required this.staffAssignmentController,
-    required this.auditLogController,
-  });
-
   final ApartmentMembershipController apartmentMembershipController;
   final AnnouncementController announcementController;
   final AmenityController amenityController;
@@ -325,8 +235,15 @@ class _FeatureControllers {
   final ResidentDashboardController residentDashboardController;
   final StaffAssignmentController staffAssignmentController;
   final AuditLogController auditLogController;
+  final FileUploadService fileUploadService;
+
+  Future<void> initialize() async {
+    await pushNotificationService?.initialize();
+    await authController.restoreSession();
+  }
 
   void dispose() {
+    authController.dispose();
     residentDashboardController.dispose();
     apartmentMembershipController.dispose();
     announcementController.dispose();
@@ -341,5 +258,7 @@ class _FeatureControllers {
     securityIncidentController.dispose();
     staffAssignmentController.dispose();
     auditLogController.dispose();
+    pushNotificationService?.dispose();
+    apiClient.close();
   }
 }

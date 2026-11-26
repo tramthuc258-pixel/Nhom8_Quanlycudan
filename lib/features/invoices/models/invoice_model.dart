@@ -14,7 +14,6 @@ class InvoiceModel extends Invoice {
     required super.dueDate,
     required super.status,
     required super.items,
-    super.billedTotal,
     super.paidAt,
     super.transactionCode,
     super.createdByName,
@@ -38,7 +37,6 @@ class InvoiceModel extends Invoice {
       issuedAt: invoice.issuedAt,
       dueDate: invoice.dueDate,
       status: invoice.status,
-      billedTotal: invoice.billedTotal,
       items: List<InvoiceItemModel>.unmodifiable(
         invoice.items.map(InvoiceItemModel.fromEntity),
       ),
@@ -70,7 +68,6 @@ class InvoiceModel extends Invoice {
       issuedAt: DateTime.parse(map['issuedAt']! as String).toLocal(),
       dueDate: DateTime.parse(map['dueDate']! as String),
       status: InvoiceStatus.values.byName(map['status']! as String),
-      billedTotal: (map['totalAmount'] as num?)?.toDouble(),
       items: List<InvoiceItemModel>.unmodifiable(
         rawItems.map(
           (item) =>
@@ -107,7 +104,6 @@ class InvoiceModel extends Invoice {
       'issuedAt': issuedAt.toIso8601String(),
       'dueDate': dueDate.toIso8601String(),
       'status': status.name,
-      if (billedTotal != null) 'totalAmount': billedTotal,
       'items': items
           .map((item) => InvoiceItemModel.fromEntity(item).toMap())
           .toList(growable: false),

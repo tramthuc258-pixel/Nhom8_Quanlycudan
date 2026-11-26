@@ -75,8 +75,6 @@ class _AnnouncementEditorDialogState extends State<_AnnouncementEditorDialog> {
   bool _isPublished = true;
   String? _buildingId;
 
-  bool get _isScheduled => _isPublished && _publishedAt.isAfter(DateTime.now());
-
   @override
   void initState() {
     super.initState();
@@ -305,7 +303,7 @@ class _AnnouncementEditorDialogState extends State<_AnnouncementEditorDialog> {
                       LayoutBuilder(
                         builder: (context, constraints) {
                           final start = _DateTimeField(
-                            label: 'Bắt đầu hiển thị bản tin',
+                            label: 'Thời điểm phát hành',
                             value: _publishedAt,
                             required: true,
                             onTap: _pickPublishedAt,
@@ -337,11 +335,6 @@ class _AnnouncementEditorDialogState extends State<_AnnouncementEditorDialog> {
                           );
                         },
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Đây là lúc bản tin xuất hiện với người nhận. Thời gian cúp điện, bảo trì hoặc sự kiện cần ghi trong nội dung.',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
                       if (_expiresAt != null &&
                           !_expiresAt!.isAfter(_publishedAt)) ...[
                         const SizedBox(height: 8),
@@ -366,9 +359,7 @@ class _AnnouncementEditorDialogState extends State<_AnnouncementEditorDialog> {
                         icon: Icons.campaign_outlined,
                         title: 'Phát hành thông báo',
                         subtitle: _isPublished
-                            ? _isScheduled
-                                  ? 'Bản tin chỉ hiển thị khi đến thời điểm đã chọn.'
-                                  : 'Bản tin sẽ hiển thị cho người nhận sau khi lưu.'
+                            ? 'Cư dân sẽ thấy thông báo theo lịch đã chọn.'
                             : 'Lưu dưới dạng bản nháp, chưa hiển thị cho cư dân.',
                         value: _isPublished,
                         onChanged: (value) =>
@@ -392,11 +383,7 @@ class _AnnouncementEditorDialogState extends State<_AnnouncementEditorDialog> {
                   ),
                   const SizedBox(width: 8),
                   AppButton(
-                    label: _isPublished
-                        ? _isScheduled
-                              ? 'Lên lịch phát hành'
-                              : 'Tạo và phát hành'
-                        : 'Lưu bản nháp',
+                    label: _isPublished ? 'Tạo và phát hành' : 'Lưu bản nháp',
                     icon: _isPublished
                         ? Icons.campaign_rounded
                         : Icons.save_outlined,

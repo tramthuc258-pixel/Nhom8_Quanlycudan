@@ -36,21 +36,15 @@ migrate_working_dir/
 /output/
 /android/.kotlin/
 
-# Node workspaces and local build output
-**/node_modules/
-**/dist/
-**/coverage/
-**/*.tsbuildinfo
+# NestJS API
+/api/node_modules/
+/api/dist/
+/api/coverage/
+/api/.env
 **/.env
 **/.env.*
 !**/.env.example
-!**/.env.test.example
-**/secrets/
-**/firebase-service-account*.json
-# Local migration evidence must survive cleaning build output.
-/backend-microservices/migration-evidence/*
-!/backend-microservices/migration-evidence/README.md
-/backend-microservices/apps/*/src/generated/
+/api/src/generated/prisma/
 
 # Symbolication related
 app.*.symbols

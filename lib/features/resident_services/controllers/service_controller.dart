@@ -1,4 +1,4 @@
-import 'package:homie/core/controllers/feature_controller.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:homie/features/resident_services/models/service_booking_status.dart';
 import 'package:homie/features/resident_services/models/service_category.dart';
@@ -7,7 +7,7 @@ import 'package:homie/features/resident_services/models/service_booking.dart';
 import 'package:homie/features/resident_services/services/service_repository.dart';
 import 'package:homie/core/models/work_assignee.dart';
 
-class ServiceController extends FeatureController {
+class ServiceController extends ChangeNotifier {
   ServiceController({required this.repository});
 
   final ServiceRepository repository;

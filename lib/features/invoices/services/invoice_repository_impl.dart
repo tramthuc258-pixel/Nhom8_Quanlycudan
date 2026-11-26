@@ -22,13 +22,6 @@ class InvoiceRepositoryImpl implements InvoiceRepository {
   Future<List<FeeType>> getFeeTypes() => _dataSource.getFeeTypes();
 
   @override
-  Future<List<FeeType>> getFeeCatalog() => _dataSource.getFeeCatalog();
-
-  @override
-  Future<FeeType> saveFeeType(FeeTypeDraft draft, {String? id}) =>
-      _dataSource.saveFeeType(draft, id: id);
-
-  @override
   Future<List<UnbilledServiceCharge>> getUnbilledServices() =>
       _dataSource.getUnbilledServices();
 

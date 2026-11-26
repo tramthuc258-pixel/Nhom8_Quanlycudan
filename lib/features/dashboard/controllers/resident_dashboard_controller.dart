@@ -1,4 +1,3 @@
-import 'package:homie/core/controllers/feature_controller.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:homie/features/amenities/controllers/amenity_controller.dart';
@@ -22,7 +21,7 @@ import 'package:homie/features/temporary_stays/models/temporary_stay.dart';
 import 'package:homie/features/temporary_stays/models/temporary_stay_status.dart';
 
 /// Tổng hợp dữ liệu các phân hệ để trang chủ cư dân chỉ đảm nhiệm hiển thị.
-class ResidentDashboardController extends FeatureController {
+class ResidentDashboardController extends ChangeNotifier {
   ResidentDashboardController({
     required this.apartmentController,
     required this.announcementController,

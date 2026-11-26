@@ -40,7 +40,7 @@ class TemporaryStayModel extends TemporaryStay {
         startDate: DateTime.parse(map['startDate']! as String).toLocal(),
         endDate: DateTime.parse(map['endDate']! as String).toLocal(),
         purpose: map['purpose'] as String?,
-        status: TemporaryStayStatus.fromApi(map['status']! as String),
+        status: TemporaryStayStatus.values.byName(map['status']! as String),
         reviewNote: map['reviewNote'] as String?,
         reviewedByName: map['reviewedByName'] as String?,
         checkedInByName: map['checkedInByName'] as String?,

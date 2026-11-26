@@ -81,8 +81,8 @@ class _AnnouncementListPageState extends State<AnnouncementListPage> {
   @override
   Widget build(BuildContext context) {
     return ResidentPageScaffold(
-      title: 'Bản tin tòa nhà',
-      subtitle: 'Thông tin chung do Ban quản lý phát hành',
+      title: 'Thông báo',
+      subtitle: 'Thông báo và tin tức từ ban quản lý',
       icon: Icons.campaign_outlined,
       accentColor: AppColors.community,
       accentSoftColor: AppColors.communitySoft,
@@ -174,10 +174,10 @@ class _AnnouncementListPageState extends State<AnnouncementListPage> {
                     ? Icons.notifications_none_rounded
                     : Icons.filter_alt_off_outlined,
                 title: published.isEmpty
-                    ? 'Chưa có bản tin đang hiển thị'
-                    : 'Không tìm thấy bản tin',
+                    ? 'Chưa có thông báo'
+                    : 'Không tìm thấy thông báo',
                 message: published.isEmpty
-                    ? 'Bản tin đúng tòa nhà sẽ xuất hiện sau giờ phát hành và trong thời gian còn hiệu lực.'
+                    ? 'Thông báo mới từ ban quản lý sẽ xuất hiện tại đây.'
                     : 'Hãy đổi từ khóa hoặc bộ lọc để xem kết quả khác.',
                 actionLabel: published.isEmpty ? 'Tải lại' : 'Xóa bộ lọc',
                 onAction: published.isEmpty ? _load : _clearFilters,
@@ -242,7 +242,7 @@ class _AnnouncementListPageState extends State<AnnouncementListPage> {
                     controller: _searchController,
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
-                      labelText: 'Tìm bản tin',
+                      labelText: 'Tìm thông báo',
                       hintText: 'Tiêu đề, nội dung hoặc người đăng',
                       prefixIcon: const Icon(Icons.search_rounded),
                       suffixIcon: _searchController.text.isEmpty
@@ -450,7 +450,7 @@ class _AnnouncementOverview extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Tin từ Ban quản lý',
+                        'Thông báo cư dân',
                         style: Theme.of(context).textTheme.headlineMedium,
                       ),
                       const SizedBox(height: 5),
@@ -485,7 +485,7 @@ class _AnnouncementOverview extends StatelessWidget {
                   _OverviewChip(
                     icon: Icons.notifications_outlined,
                     value: total,
-                    label: 'Tổng bản tin',
+                    label: 'Tổng thông báo',
                     color: AppColors.info,
                     background: AppColors.infoContainer,
                   ),

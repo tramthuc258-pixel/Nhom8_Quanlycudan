@@ -13,7 +13,6 @@ class InvoiceItemModel extends InvoiceItem {
     super.source,
     super.calculationType,
     super.calculationDescription,
-    super.billedAmount,
   });
 
   factory InvoiceItemModel.fromEntity(InvoiceItem item) {
@@ -22,7 +21,6 @@ class InvoiceItemModel extends InvoiceItem {
       name: item.name,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
-      billedAmount: item.billedAmount,
       feeTypeId: item.feeTypeId,
       serviceRequestId: item.serviceRequestId,
       feeTypeCode: item.feeTypeCode,
@@ -39,7 +37,6 @@ class InvoiceItemModel extends InvoiceItem {
       name: map['name']! as String,
       quantity: (map['quantity']! as num).toDouble(),
       unitPrice: (map['unitPrice']! as num).toDouble(),
-      billedAmount: (map['amount'] as num?)?.toDouble(),
       feeTypeId: map['feeTypeId'] as String?,
       serviceRequestId: map['serviceRequestId'] as String?,
       feeTypeCode: map['feeTypeCode'] as String?,
@@ -56,7 +53,6 @@ class InvoiceItemModel extends InvoiceItem {
       'name': name,
       'quantity': quantity,
       'unitPrice': unitPrice,
-      if (billedAmount != null) 'amount': billedAmount,
       'feeTypeId': feeTypeId,
       'serviceRequestId': serviceRequestId,
       'feeTypeCode': feeTypeCode,

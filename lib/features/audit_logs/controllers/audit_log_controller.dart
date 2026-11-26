@@ -1,9 +1,9 @@
-import 'package:homie/core/controllers/feature_controller.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/audit_log_entry.dart';
 import '../services/audit_log_api_data_source.dart';
 
-class AuditLogController extends FeatureController {
+class AuditLogController extends ChangeNotifier {
   AuditLogController(this._dataSource);
 
   final AuditLogApiDataSource _dataSource;

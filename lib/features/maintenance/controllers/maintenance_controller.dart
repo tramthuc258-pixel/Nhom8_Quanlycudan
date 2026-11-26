@@ -1,4 +1,4 @@
-import 'package:homie/core/controllers/feature_controller.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:homie/features/maintenance/models/maintenance_category.dart';
 import 'package:homie/features/maintenance/models/maintenance_priority.dart';
@@ -7,13 +7,12 @@ import 'package:homie/features/maintenance/models/maintenance_request.dart';
 import 'package:homie/features/maintenance/services/maintenance_repository.dart';
 import 'package:homie/core/models/work_assignee.dart';
 
-class MaintenanceController extends FeatureController {
+class MaintenanceController extends ChangeNotifier {
   MaintenanceController({required this.repository});
 
   final MaintenanceRepository repository;
 
   bool _isLoading = false;
-  Future<void>? _pendingLoad;
   String? _errorMessage;
   List<MaintenanceRequest> _requests = const <MaintenanceRequest>[];
 
@@ -21,11 +20,8 @@ class MaintenanceController extends FeatureController {
   String? get errorMessage => _errorMessage;
   List<MaintenanceRequest> get requests => _requests;
 
-  Future<void> load() => _pendingLoad ??= _load().whenComplete(() {
-    _pendingLoad = null;
-  });
-
-  Future<void> _load() async {
+  Future<void> load() async {
+    if (_isLoading) return;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();

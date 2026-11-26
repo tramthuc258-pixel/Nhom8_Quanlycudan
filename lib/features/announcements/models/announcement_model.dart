@@ -47,10 +47,8 @@ class AnnouncementModel extends Announcement {
       category: AnnouncementCategory.values.byName(map['category']! as String),
       priority: AnnouncementPriority.values.byName(map['priority']! as String),
       audience: AnnouncementAudience.values.byName(map['audience']! as String),
-      publishedAt: DateTime.parse(map['publishedAt']! as String).toLocal(),
-      expiresAt: expiresAtValue == null
-          ? null
-          : DateTime.parse(expiresAtValue).toLocal(),
+      publishedAt: DateTime.parse(map['publishedAt']! as String),
+      expiresAt: expiresAtValue == null ? null : DateTime.parse(expiresAtValue),
       isPinned: map['isPinned']! as bool,
       isPublished: map['isPublished']! as bool,
       authorName: map['authorName']! as String,
@@ -67,8 +65,8 @@ class AnnouncementModel extends Announcement {
       'category': category.name,
       'priority': priority.name,
       'audience': audience.name,
-      'publishedAt': publishedAt.toUtc().toIso8601String(),
-      'expiresAt': expiresAt?.toUtc().toIso8601String(),
+      'publishedAt': publishedAt.toIso8601String(),
+      'expiresAt': expiresAt?.toIso8601String(),
       'isPinned': isPinned,
       'isPublished': isPublished,
       'authorName': authorName,

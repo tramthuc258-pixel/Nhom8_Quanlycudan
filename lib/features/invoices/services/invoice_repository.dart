@@ -7,8 +7,6 @@ abstract interface class InvoiceRepository {
   Future<List<Invoice>> getInvoices();
 
   Future<List<FeeType>> getFeeTypes();
-  Future<List<FeeType>> getFeeCatalog();
-  Future<FeeType> saveFeeType(FeeTypeDraft draft, {String? id});
   Future<List<UnbilledServiceCharge>> getUnbilledServices();
   Future<PaymentConfiguration> getPaymentConfiguration();
 

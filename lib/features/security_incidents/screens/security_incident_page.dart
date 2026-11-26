@@ -450,7 +450,6 @@ class _IncidentDialog extends StatefulWidget {
 }
 
 class _IncidentDialogState extends State<_IncidentDialog> {
-  final _formKey = GlobalKey<FormState>();
   SecurityIncidentType type = SecurityIncidentType.noise;
   final title = TextEditingController();
   final description = TextEditingController();
@@ -469,53 +468,32 @@ class _IncidentDialogState extends State<_IncidentDialog> {
     content: SizedBox(
       width: 500,
       child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<SecurityIncidentType>(
-                initialValue: type,
-                decoration: const InputDecoration(labelText: 'Loại sự cố'),
-                items: [
-                  for (final value in SecurityIncidentType.values)
-                    DropdownMenuItem(value: value, child: Text(value.label)),
-                ],
-                onChanged: (value) => setState(() => type = value ?? type),
-              ),
-              TextFormField(
-                key: const ValueKey('security-incident-title'),
-                controller: title,
-                maxLength: 200,
-                decoration: const InputDecoration(
-                  labelText: 'Tiêu đề *',
-                  helperText: 'Ít nhất 5 ký tự.',
-                ),
-                validator: (value) => _validateText(value, 'Tiêu đề', 5, 200),
-              ),
-              TextFormField(
-                key: const ValueKey('security-incident-description'),
-                controller: description,
-                maxLines: 4,
-                maxLength: 5000,
-                decoration: const InputDecoration(
-                  labelText: 'Mô tả *',
-                  helperText: 'Ít nhất 10 ký tự.',
-                ),
-                validator: (value) => _validateText(value, 'Mô tả', 10, 5000),
-              ),
-              TextFormField(
-                key: const ValueKey('security-incident-location'),
-                controller: location,
-                maxLength: 255,
-                decoration: const InputDecoration(labelText: 'Vị trí xảy ra'),
-                validator: (value) => (value?.trim().length ?? 0) > 255
-                    ? 'Vị trí không được quá 255 ký tự.'
-                    : null,
-              ),
-            ],
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<SecurityIncidentType>(
+              initialValue: type,
+              decoration: const InputDecoration(labelText: 'Loại sự cố'),
+              items: [
+                for (final value in SecurityIncidentType.values)
+                  DropdownMenuItem(value: value, child: Text(value.label)),
+              ],
+              onChanged: (value) => setState(() => type = value ?? type),
+            ),
+            TextField(
+              controller: title,
+              decoration: const InputDecoration(labelText: 'Tiêu đề *'),
+            ),
+            TextField(
+              controller: description,
+              maxLines: 4,
+              decoration: const InputDecoration(labelText: 'Mô tả *'),
+            ),
+            TextField(
+              controller: location,
+              decoration: const InputDecoration(labelText: 'Vị trí xảy ra'),
+            ),
+          ],
         ),
       ),
     ),
@@ -525,9 +503,11 @@ class _IncidentDialogState extends State<_IncidentDialog> {
         child: const Text('Hủy'),
       ),
       FilledButton(
-        key: const ValueKey('security-incident-submit'),
         onPressed: () {
-          if (!_formKey.currentState!.validate()) return;
+          if (title.text.trim().length < 5 ||
+              description.text.trim().length < 10) {
+            return;
+          }
           Navigator.pop(
             context,
             _IncidentDraft(
@@ -542,14 +522,6 @@ class _IncidentDialogState extends State<_IncidentDialog> {
       ),
     ],
   );
-
-  String? _validateText(String? value, String label, int minimum, int maximum) {
-    final text = value?.trim() ?? '';
-    if (text.isEmpty) return 'Vui lòng nhập ${label.toLowerCase()}.';
-    if (text.length < minimum) return '$label cần ít nhất $minimum ký tự.';
-    if (text.length > maximum) return '$label không được quá $maximum ký tự.';
-    return null;
-  }
 }
 
 class _IncidentDraft {

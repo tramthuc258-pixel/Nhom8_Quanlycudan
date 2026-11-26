@@ -20,14 +20,12 @@ class MaintenanceManagementPage extends StatefulWidget {
     required this.controller,
     required this.apartmentMembershipController,
     required this.manager,
-    this.initialRequestId,
     super.key,
   });
 
   final MaintenanceController controller;
   final ApartmentMembershipController apartmentMembershipController;
   final User manager;
-  final String? initialRequestId;
 
   @override
   State<MaintenanceManagementPage> createState() =>
@@ -44,7 +42,7 @@ class _MaintenanceManagementPageState extends State<MaintenanceManagementPage> {
   void initState() {
     super.initState();
     _searchController.addListener(_refresh);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _openInitialRequest());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
@@ -56,18 +54,6 @@ class _MaintenanceManagementPageState extends State<MaintenanceManagementPage> {
   }
 
   void _refresh() => setState(() {});
-
-  Future<void> _openInitialRequest() async {
-    await _load();
-    final requestId = widget.initialRequestId;
-    if (!mounted ||
-        requestId == null ||
-        widget.controller.errorMessage != null) {
-      return;
-    }
-    final request = widget.controller.requestById(requestId);
-    if (request != null) await _showDetail(request);
-  }
 
   Future<void> _load() async {
     await Future.wait<void>([

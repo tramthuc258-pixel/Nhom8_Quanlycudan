@@ -1,5 +1,3 @@
-import 'invoice_item.dart';
-
 class UnbilledServiceCharge {
   const UnbilledServiceCharge({
     required this.id,
@@ -21,7 +19,7 @@ class UnbilledServiceCharge {
   final double unitPrice;
   final DateTime completedAt;
 
-  double get amount => InvoiceItem.calculateAmount(quantity, unitPrice);
+  double get amount => quantity * unitPrice;
 
   factory UnbilledServiceCharge.fromMap(Map<String, Object?> map) =>
       UnbilledServiceCharge(

@@ -22,7 +22,8 @@ class InvoiceMockDataSource implements InvoiceDataSource {
     return List<InvoiceModel>.unmodifiable(_invoices);
   }
 
-  final List<FeeType> _fees = <FeeType>[
+  @override
+  Future<List<FeeType>> getFeeTypes() async => const <FeeType>[
     FeeType(
       id: 'fee-management',
       code: 'MANAGEMENT_FEE',
@@ -31,11 +32,11 @@ class InvoiceMockDataSource implements InvoiceDataSource {
       defaultUnitPrice: 12000,
     ),
     FeeType(
-      id: 'fee-parking',
-      code: 'PARKING_FEE',
-      name: 'Phí gửi xe',
+      id: 'fee-electricity',
+      code: 'ELECTRICITY_FEE',
+      name: 'Tiền điện',
       calculationType: FeeCalculationType.byQuantity,
-      defaultUnitPrice: 150000,
+      defaultUnitPrice: 3500,
     ),
     FeeType(
       id: 'fee-water',
@@ -45,42 +46,6 @@ class InvoiceMockDataSource implements InvoiceDataSource {
       defaultUnitPrice: 18000,
     ),
   ];
-
-  @override
-  Future<List<FeeType>> getFeeTypes() async =>
-      _fees.where((fee) => fee.isActive).toList();
-
-  @override
-  Future<List<FeeType>> getFeeCatalog() async => List.of(_fees);
-
-  @override
-  Future<FeeType> saveFeeType(FeeTypeDraft draft, {String? id}) async {
-    final current = _fees.where((fee) => fee.id == id).firstOrNull;
-    if (id != null && current == null) {
-      throw StateError('Không tìm thấy loại phí.');
-    }
-    if (id == null &&
-        _fees.any((fee) => fee.code == draft.code.trim().toUpperCase())) {
-      throw StateError('Mã loại phí đã tồn tại.');
-    }
-    if (current?.hasInvoiceItems == true &&
-        current?.calculationType != draft.calculationType) {
-      throw StateError('Loại phí đã có trên hóa đơn, không thể đổi cách tính.');
-    }
-    final fee = FeeType(
-      id: id ?? 'fee-${DateTime.now().microsecondsSinceEpoch}',
-      code: current?.code ?? draft.code.trim().toUpperCase(),
-      name: draft.name.trim(),
-      description: draft.description,
-      calculationType: draft.calculationType,
-      defaultUnitPrice: draft.defaultUnitPrice,
-      isActive: draft.isActive,
-      hasInvoiceItems: current?.hasInvoiceItems ?? false,
-    );
-    _fees.removeWhere((item) => item.id == fee.id);
-    _fees.add(fee);
-    return fee;
-  }
 
   @override
   Future<List<UnbilledServiceCharge>> getUnbilledServices() async => const [];

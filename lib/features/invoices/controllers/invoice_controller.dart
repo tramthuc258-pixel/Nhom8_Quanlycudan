@@ -1,4 +1,4 @@
-import 'package:homie/core/controllers/feature_controller.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:homie/features/invoices/models/invoice_status.dart';
 import 'package:homie/features/invoices/models/invoice.dart';
@@ -7,21 +7,15 @@ import 'package:homie/features/invoices/models/payment_configuration.dart';
 import 'package:homie/features/invoices/models/unbilled_service_charge.dart';
 import 'package:homie/features/invoices/services/invoice_repository.dart';
 
-class InvoiceController extends FeatureController {
+class InvoiceController extends ChangeNotifier {
   InvoiceController({required this.repository});
 
   final InvoiceRepository repository;
 
   bool _isLoading = false;
-  Future<void>? _pendingLoad;
   String? _errorMessage;
   List<Invoice> _invoices = const <Invoice>[];
   List<FeeType> _feeTypes = const <FeeType>[];
-  Future<void>? _feeTypesRequest;
-  List<FeeType> _feeCatalog = const [];
-  bool _loadingFeeCatalog = false;
-  bool _savingFee = false;
-  String? _feeCatalogError;
   List<UnbilledServiceCharge> _unbilledServices = const [];
   PaymentConfiguration? _paymentConfiguration;
 
@@ -31,20 +25,10 @@ class InvoiceController extends FeatureController {
   String? get error => _errorMessage;
   List<Invoice> get invoices => _invoices;
   List<FeeType> get feeTypes => _feeTypes;
-  bool get loadingFeeTypes => _feeTypesRequest != null;
-  List<FeeType> get feeCatalog => _feeCatalog;
-  bool get loadingFeeCatalog => _loadingFeeCatalog;
-  bool get savingFee => _savingFee;
-  String? get feeCatalogError => _feeCatalogError;
   List<UnbilledServiceCharge> get unbilledServices => _unbilledServices;
   PaymentConfiguration? get paymentConfiguration => _paymentConfiguration;
 
-  Future<void> load() => _pendingLoad ??= _load().whenComplete(() {
-    _pendingLoad = null;
-  });
-
-  Future<void> _load() async {
-    if (isDisposed) return;
+  Future<void> load() async {
     if (_isLoading) return;
 
     _isLoading = true;
@@ -60,28 +44,14 @@ class InvoiceController extends FeatureController {
     }
   }
 
-  Future<void> loadFeeTypes() {
-    if (isDisposed) return Future.value();
-    if (_feeTypesRequest case final request?) return request;
-    final request = _fetchFeeTypes();
-    _feeTypesRequest = request;
-    notifyListeners();
-    return request;
-  }
-
-  Future<void> _fetchFeeTypes() async {
+  Future<void> loadFeeTypes() async {
     try {
-      final fees = await repository.getFeeTypes();
-      if (!isDisposed) {
-        _feeTypes = List<FeeType>.unmodifiable(fees);
-        _errorMessage = null;
-      }
+      _feeTypes = List<FeeType>.unmodifiable(await repository.getFeeTypes());
+      _errorMessage = null;
     } catch (error) {
-      if (!isDisposed) _errorMessage = _messageFor(error);
-    } finally {
-      _feeTypesRequest = null;
-      if (!isDisposed) notifyListeners();
+      _errorMessage = _messageFor(error);
     }
+    notifyListeners();
   }
 
   Future<bool> loadUnbilledServices() async {
@@ -97,51 +67,6 @@ class InvoiceController extends FeatureController {
       notifyListeners();
       return false;
     }
-  }
-
-  Future<void> loadFeeCatalog() async {
-    if (_loadingFeeCatalog || _savingFee || isDisposed) return;
-    _loadingFeeCatalog = true;
-    _feeCatalogError = null;
-    notifyListeners();
-    try {
-      final fees = await repository.getFeeCatalog();
-      if (!isDisposed) _setCatalog(fees);
-    } catch (error) {
-      if (!isDisposed) _feeCatalogError = _messageFor(error);
-    } finally {
-      _loadingFeeCatalog = false;
-      if (!isDisposed) notifyListeners();
-    }
-  }
-
-  Future<bool> saveFeeType(FeeTypeDraft draft, {String? id}) async {
-    if (_savingFee || _loadingFeeCatalog || isDisposed) return false;
-    _savingFee = true;
-    _feeCatalogError = null;
-    notifyListeners();
-    try {
-      final fee = await repository.saveFeeType(draft, id: id);
-      if (isDisposed) return false;
-      _setCatalog([..._feeCatalog.where((item) => item.id != fee.id), fee]);
-      return true;
-    } catch (error) {
-      if (!isDisposed) _feeCatalogError = _messageFor(error);
-      return false;
-    } finally {
-      _savingFee = false;
-      if (!isDisposed) notifyListeners();
-    }
-  }
-
-  void _setCatalog(List<FeeType> fees) {
-    final sorted = List<FeeType>.of(fees)
-      ..sort((a, b) {
-        final active = (b.isActive ? 1 : 0).compareTo(a.isActive ? 1 : 0);
-        return active != 0 ? active : a.name.compareTo(b.name);
-      });
-    _feeCatalog = List.unmodifiable(sorted);
-    _feeTypes = List.unmodifiable(sorted.where((fee) => fee.isActive));
   }
 
   Future<void> loadPaymentConfiguration() async {

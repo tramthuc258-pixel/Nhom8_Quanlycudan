@@ -63,17 +63,20 @@ class ManagerDashboardPage extends StatelessWidget {
   static const Color _navy = Color(0xFF17213B);
   static const Color _surface = Color(0xFFF5F7FB);
 
-  void _showMessage(BuildContext context, String message) {
+  void _showComingSoon(BuildContext context, String feature) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(behavior: SnackBarBehavior.floating, content: Text(message)),
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text('$feature sẽ được hoàn thiện ở bước tiếp theo.'),
+        ),
       );
   }
 
   void _handleAction(BuildContext context, String feature) {
     if (!_canAccessFeature(user.role, feature)) {
-      _showMessage(context, 'Tài khoản không có quyền mở $feature.');
+      _showComingSoon(context, 'Tài khoản không có quyền mở $feature');
       return;
     }
     if (feature == 'Căn hộ' || feature == 'Quản lý căn hộ') {
@@ -136,7 +139,7 @@ class ManagerDashboardPage extends StatelessWidget {
       onOpenAuditLogs();
       return;
     }
-    _showMessage(context, 'Không tìm thấy chức năng $feature.');
+    _showComingSoon(context, feature);
   }
 
   @override

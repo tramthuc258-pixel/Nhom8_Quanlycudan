@@ -11,7 +11,6 @@ class InvoiceItem {
     this.source = 'manual',
     this.calculationType = 'manual',
     this.calculationDescription,
-    this.billedAmount,
   });
 
   final String id;
@@ -25,27 +24,8 @@ class InvoiceItem {
   final String source;
   final String calculationType;
   final String? calculationDescription;
-  final double? billedAmount;
 
-  double get amount => billedAmount ?? calculateAmount(quantity, unitPrice);
-
-  // Database quantities/prices have two decimal places. Multiply their scaled
-  // integers so binary floating point cannot turn e.g. 0.29 × 50 into 14 VND.
-  static double calculateAmount(double quantity, double unitPrice) {
-    final scaledQuantity = quantity * 100;
-    final scaledPrice = unitPrice * 100;
-    if (!scaledQuantity.isFinite ||
-        !scaledPrice.isFinite ||
-        quantity <= 0 ||
-        unitPrice <= 0) {
-      return 0;
-    }
-    final product =
-        BigInt.from(scaledQuantity.round()) * BigInt.from(scaledPrice.round());
-    final rounded = (product + BigInt.from(5000)) ~/ BigInt.from(10000);
-    final amount = rounded.toDouble();
-    return amount.isFinite ? amount : 0;
-  }
+  double get amount => quantity * unitPrice;
 
   InvoiceItem copyWith({
     String? id,
@@ -73,7 +53,6 @@ class InvoiceItem {
       calculationType: calculationType ?? this.calculationType,
       calculationDescription:
           calculationDescription ?? this.calculationDescription,
-      billedAmount: quantity == null && unitPrice == null ? billedAmount : null,
     );
   }
 
@@ -85,7 +64,6 @@ class InvoiceItem {
             other.name == name &&
             other.quantity == quantity &&
             other.unitPrice == unitPrice &&
-            other.billedAmount == billedAmount &&
             other.feeTypeId == feeTypeId &&
             other.serviceRequestId == serviceRequestId &&
             other.feeTypeCode == feeTypeCode &&
@@ -101,7 +79,6 @@ class InvoiceItem {
     name,
     quantity,
     unitPrice,
-    billedAmount,
     feeTypeId,
     serviceRequestId,
     feeTypeCode,
